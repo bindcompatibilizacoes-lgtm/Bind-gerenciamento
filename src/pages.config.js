@@ -47,18 +47,20 @@
  *
  * The mainPage value must match a key in the PAGES object exactly.
  */
-import Dashboard from './pages/Dashboard';
 import Clients from './pages/Clients';
-import Projects from './pages/Projects';
+import Dashboard from './pages/Dashboard';
 import Professionals from './pages/Professionals';
+import Projects from './pages/Projects';
+import PendingApproval from './pages/PendingApproval';
 import __Layout from './Layout.jsx';
 
 
 export const PAGES = {
-    "Dashboard": Dashboard,
     "Clients": Clients,
-    "Projects": Projects,
+    "Dashboard": Dashboard,
     "Professionals": Professionals,
+    "Projects": Projects,
+    "PendingApproval": PendingApproval,
 }
 
 export const pagesConfig = {
