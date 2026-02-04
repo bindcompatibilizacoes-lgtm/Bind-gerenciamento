@@ -1,234 +1,196 @@
-import React from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { Loader2 } from 'lucide-react';
+import { useState, useEffect } from "react";
+import { base44 } from "@/api/base44Client";
+import { useQuery } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Loader2 } from "lucide-react";
+import { CurrencyInput } from "@/components/ui/currency-input";
 
-export default function MonthlyExpenseForm({ 
-  open, 
-  onOpenChange, 
-  expense, 
-  employees,
-  partners,
-  onSubmit, 
-  isSubmitting 
-}) {
-  const [formData, setFormData] = React.useState({
-    type: 'rent',
-    name: '',
-    employee_id: '',
-    partner_id: '',
-    amount: '',
-    payment_day: 1,
-    due_day: 1,
-    is_active: true,
-    notes: '',
+const expenseTypes = [
+  { value: "employee", label: "Funcionário" },
+  { value: "management_company", label: "Empresa de Administração" },
+  { value: "rent", label: "Aluguel" },
+  { value: "pro_labore", label: "Pró-labore" },
+  { value: "fixed_expense", label: "Gasto Fixo" }
+];
+
+export default function MonthlyExpenseForm({ expense, onSubmit, onCancel, isLoading }) {
+  const { data: employees = [] } = useQuery({
+    queryKey: ['employees'],
+    queryFn: () => base44.entities.Employee.list(),
   });
 
-  React.useEffect(() => {
-    if (expense) {
-      setFormData({
-        type: expense.type || 'rent',
-        name: expense.name || '',
-        employee_id: expense.employee_id || '',
-        partner_id: expense.partner_id || '',
-        amount: expense.amount || '',
-        payment_day: expense.payment_day || 1,
-        due_day: expense.due_day || 1,
-        is_active: expense.is_active !== false,
-        notes: expense.notes || '',
-      });
-    } else {
-      setFormData({
-        type: 'rent',
-        name: '',
-        employee_id: '',
-        partner_id: '',
-        amount: '',
-        payment_day: 1,
-        due_day: 1,
-        is_active: true,
-        notes: '',
-      });
+  const { data: partners = [] } = useQuery({
+    queryKey: ['partners'],
+    queryFn: () => base44.entities.Partner.list(),
+  });
+
+  const [formData, setFormData] = useState({
+    type: expense?.type || "employee",
+    name: expense?.name || "",
+    employee_id: expense?.employee_id || "",
+    partner_id: expense?.partner_id || "",
+    amount: expense?.amount || 0,
+    payment_day: expense?.payment_day || 1,
+    due_day: expense?.due_day || 1,
+    notes: expense?.notes || "",
+    is_active: expense?.is_active !== undefined ? expense.is_active : true
+  });
+
+  // Auto-fill name, amount, and days when employee or partner is selected
+  useEffect(() => {
+    if (formData.type === "employee" && formData.employee_id) {
+      const employee = employees.find(e => e.id === formData.employee_id);
+      if (employee) {
+        setFormData(prev => ({
+          ...prev,
+          name: employee.name,
+          amount: employee.monthly_salary || 0,
+          payment_day: employee.payment_day || 1
+        }));
+      }
     }
-  }, [expense, open]);
+  }, [formData.employee_id, formData.type, employees]);
+
+  useEffect(() => {
+    if (formData.type === "pro_labore" && formData.partner_id) {
+      const partner = partners.find(p => p.id === formData.partner_id);
+      if (partner) {
+        setFormData(prev => ({
+          ...prev,
+          name: partner.name,
+          amount: partner.pro_labore_amount || 0
+        }));
+      }
+    }
+  }, [formData.partner_id, formData.type, partners]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    const data = {
-      ...formData,
-      amount: parseFloat(formData.amount),
-      payment_day: parseInt(formData.payment_day),
-      due_day: parseInt(formData.due_day),
-    };
-    onSubmit(data);
+    onSubmit(formData);
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{expense ? 'Editar Gasto Mensal' : 'Novo Gasto Mensal'}</DialogTitle>
-        </DialogHeader>
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="space-y-2">
+        <Label>Tipo de gasto *</Label>
+        <Select
+          value={formData.type}
+          onValueChange={(value) => setFormData({ ...formData, type: value })}
+        >
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {expenseTypes.map((type) => (
+              <SelectItem key={type.value} value={type.value}>
+                {type.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 mt-4">
-          <div className="space-y-2">
-            <Label>Tipo *</Label>
-            <Select 
-              value={formData.type} 
-              onValueChange={(value) => setFormData({ ...formData, type: value })}
-              required
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="employee">Funcionário</SelectItem>
-                <SelectItem value="management_company">Empresa Gerenciadora</SelectItem>
-                <SelectItem value="rent">Aluguel</SelectItem>
-                <SelectItem value="pro_labore">Pró-Labore</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {formData.type === 'employee' && (
-            <div className="space-y-2">
-              <Label>Funcionário *</Label>
-              <Select 
-                value={formData.employee_id} 
-                onValueChange={(value) => setFormData({ ...formData, employee_id: value })}
-                required
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Selecione o funcionário" />
-                </SelectTrigger>
-                <SelectContent>
-                  {employees.map((e) => (
-                    <SelectItem key={e.id} value={e.id}>
-                      {e.name}
+      {(formData.type === "employee" || formData.type === "pro_labore") && (
+        <div className="space-y-2">
+          <Label>{formData.type === "employee" ? "Funcionário *" : "Sócio *"}</Label>
+          <Select
+            value={formData.type === "employee" ? (formData.employee_id || "") : (formData.partner_id || "")}
+            onValueChange={(value) => {
+              if (formData.type === "employee") {
+                setFormData({ ...formData, employee_id: value });
+              } else {
+                setFormData({ ...formData, partner_id: value });
+              }
+            }}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Selecionar..." />
+            </SelectTrigger>
+            <SelectContent>
+              {formData.type === "employee" 
+                ? employees.map(emp => (
+                    <SelectItem key={emp.id} value={emp.id}>
+                      {emp.name}
                     </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-
-          {formData.type === 'pro_labore' && (
-            <div className="space-y-2">
-              <Label>Sócio *</Label>
-              <Select 
-                value={formData.partner_id} 
-                onValueChange={(value) => setFormData({ ...formData, partner_id: value })}
-                required
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Selecione o sócio" />
-                </SelectTrigger>
-                <SelectContent>
-                  {partners.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>
-                      {p.name}
+                  ))
+                : partners.map(partner => (
+                    <SelectItem key={partner.id} value={partner.id}>
+                      {partner.name}
                     </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
+                  ))
+              }
+            </SelectContent>
+          </Select>
+        </div>
+      )}
 
-          <div className="space-y-2">
-            <Label htmlFor="name">Nome/Descrição *</Label>
-            <Input
-              id="name"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              placeholder="Ex: Salário João, Aluguel Escritório"
-              required
-            />
-          </div>
+      <div className="space-y-2">
+        <Label>Nome *</Label>
+        <Input
+          value={formData.name}
+          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+          placeholder="Ex: João Silva, Empresa XYZ"
+          required
+        />
+      </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="amount">Valor *</Label>
-            <Input
-              id="amount"
-              type="number"
-              step="0.01"
-              value={formData.amount}
-              onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-              required
-            />
-          </div>
+      <div className="space-y-2">
+        <Label>Valor mensal (R$) *</Label>
+        <CurrencyInput
+          value={formData.amount}
+          onChange={(value) => setFormData({ ...formData, amount: value })}
+          placeholder="0,00"
+          required
+        />
+      </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="due_day">Dia de Vencimento</Label>
-              <Input
-                id="due_day"
-                type="number"
-                min="1"
-                max="31"
-                value={formData.due_day}
-                onChange={(e) => setFormData({ ...formData, due_day: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="payment_day">Dia de Pagamento</Label>
-              <Input
-                id="payment_day"
-                type="number"
-                min="1"
-                max="31"
-                value={formData.payment_day}
-                onChange={(e) => setFormData({ ...formData, payment_day: e.target.value })}
-              />
-            </div>
-          </div>
+      <div className="grid grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <Label>Dia do pagamento</Label>
+          <Input
+            type="number"
+            min="1"
+            max="31"
+            value={formData.payment_day}
+            onChange={(e) => setFormData({ ...formData, payment_day: parseInt(e.target.value) || 1 })}
+          />
+        </div>
 
-          <div className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              id="is_active"
-              checked={formData.is_active}
-              onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
-              className="rounded border-slate-300"
-            />
-            <Label htmlFor="is_active">Ativo</Label>
-          </div>
+        <div className="space-y-2">
+          <Label>Dia de vencimento</Label>
+          <Input
+            type="number"
+            min="1"
+            max="31"
+            value={formData.due_day}
+            onChange={(e) => setFormData({ ...formData, due_day: parseInt(e.target.value) || 1 })}
+          />
+        </div>
+      </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="notes">Observações</Label>
-            <Textarea
-              id="notes"
-              value={formData.notes}
-              onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-              rows={2}
-            />
-          </div>
+      <div className="space-y-2">
+        <Label>Observações</Label>
+        <Textarea
+          value={formData.notes}
+          onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+          placeholder="Observações adicionais..."
+          rows={3}
+        />
+      </div>
 
-          <div className="flex justify-end gap-3 pt-4">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancelar
-            </Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              {expense ? 'Salvar' : 'Criar Gasto'}
-            </Button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
+      <div className="flex justify-end gap-3 pt-4">
+        <Button type="button" variant="outline" onClick={onCancel}>
+          Cancelar
+        </Button>
+        <Button type="submit" disabled={isLoading}>
+          {isLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+          {expense ? "Salvar" : "Criar"}
+        </Button>
+      </div>
+    </form>
   );
 }

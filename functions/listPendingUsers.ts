@@ -1,22 +1,18 @@
-import { base44 } from '@base44/sdk';
-
-export default async function listPendingUsers(req, res) {
+export default async function listPendingUsers(event, { base44 }) {
   try {
-    const user = await base44.auth.me();
-    
-    // Verificar se é admin
-    if (user.role !== 'admin') {
-      return res.status(403).json({ error: 'Unauthorized' });
+    const me = await base44.auth.me();
+    if (me.role !== "Admin") {
+      throw new Error("forbidden");
     }
 
-    const pendingUsers = await base44.asServiceRole.entities.User.filter(
-      { access_status: 'pending' },
-      '-created_date'
+    const pending = await base44.asServiceRole.entities.User.filter(
+      { access_status: "pending" },
+      "-created_date"
     );
 
-    res.json(pendingUsers);
+    return { pending: pending || [] };
   } catch (error) {
-    console.error('Error in listPendingUsers:', error);
-    res.status(500).json({ error: error.message });
+    console.error("Error listing pending users:", error);
+    throw error;
   }
 }

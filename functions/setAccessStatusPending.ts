@@ -1,20 +1,21 @@
-import { base44 } from '@base44/sdk';
-
-export default async function setAccessStatusPending(req, res) {
+export default async function setAccessStatusPending(event, { base44 }) {
   try {
-    const { userId } = req.body;
-
+    const userId = event.data?.id || event.id;
+    
     if (!userId) {
-      return res.status(400).json({ error: 'userId required' });
+      console.error('No user ID found in event:', event);
+      return { success: false, error: 'No user ID' };
     }
-
+    
+    // Marca novo usuário como pending
     await base44.asServiceRole.entities.User.update(userId, {
-      access_status: 'pending',
+      access_status: 'pending'
     });
-
-    res.json({ success: true });
+    
+    console.log(`User ${userId} marked as pending`);
+    return { success: true };
   } catch (error) {
-    console.error('Error in setAccessStatusPending:', error);
-    res.status(500).json({ error: error.message });
+    console.error('Error setting user as pending:', error);
+    return { success: false, error: error.message };
   }
 }

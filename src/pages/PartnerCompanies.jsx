@@ -1,9 +1,14 @@
-import React, { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
+import { useState } from "react";
+import { base44 } from "@/api/base44Client";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Plus, Search, Pencil, Trash2, Building2, DollarSign } from "lucide-react";
+import PartnerCompanyForm from "@/components/forms/PartnerCompanyForm";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,176 +18,326 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import { Plus, Search, Trash2, Pencil } from 'lucide-react';
-import PartnerCompanyForm from '../components/forms/PartnerCompanyForm';
+} from "@/components/ui/alert-dialog";
 
 export default function PartnerCompanies() {
-  const [search, setSearch] = useState('');
-  const [formOpen, setFormOpen] = useState(false);
+  const [showForm, setShowForm] = useState(false);
   const [editingCompany, setEditingCompany] = useState(null);
-  const [deleteCompany, setDeleteCompany] = useState(null);
+  const [deletingCompany, setDeletingCompany] = useState(null);
+  const [viewingPayments, setViewingPayments] = useState(null);
+  const [search, setSearch] = useState("");
   const queryClient = useQueryClient();
 
-  const { data: companies = [], isLoading } = useQuery({
+  const { data: companies = [] } = useQuery({
     queryKey: ['partnerCompanies'],
-    queryFn: () => base44.entities.PartnerCompany.list('-created_date'),
+    queryFn: () => base44.entities.PartnerCompany.list('-created_date')
+  });
+
+  const { data: payments = [] } = useQuery({
+    queryKey: ['payments'],
+    queryFn: () => base44.entities.Payment.list()
   });
 
   const createMutation = useMutation({
     mutationFn: (data) => base44.entities.PartnerCompany.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['partnerCompanies'] });
-      setFormOpen(false);
-    },
+      setShowForm(false);
+    }
   });
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }) => base44.entities.PartnerCompany.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['partnerCompanies'] });
-      setFormOpen(false);
       setEditingCompany(null);
-    },
+    }
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id) => base44.entities.PartnerCompany.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['partnerCompanies'] });
-      setDeleteCompany(null);
-    },
+      setDeletingCompany(null);
+    }
   });
 
-  const handleSubmit = (data) => {
-    if (editingCompany) {
-      updateMutation.mutate({ id: editingCompany.id, data });
-    } else {
-      createMutation.mutate(data);
-    }
-  };
-
-  const filteredCompanies = companies.filter((c) =>
-    c.name?.toLowerCase().includes(search.toLowerCase())
+  const filteredCompanies = companies.filter(company =>
+    company.name?.toLowerCase().includes(search.toLowerCase()) ||
+    company.cnpj?.toLowerCase().includes(search.toLowerCase())
   );
 
   const formatCurrency = (value) => {
-    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value || 0);
+    return value ? `R$ ${value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : "R$ 0,00";
   };
 
-  if (isLoading) {
-    return (
-      <div className="space-y-6">
-        <Skeleton className="h-8 w-32" />
-        <div className="space-y-3">
-          {[...Array(5)].map((_, i) => (
-            <Skeleton key={i} className="h-16 rounded-lg" />
-          ))}
-        </div>
-      </div>
+  const getCompanyPayments = (companyId) => {
+    return payments.filter(p => 
+      p.type === 'received_from_client' && 
+      p.partner_company_id === companyId
     );
-  }
+  };
+
+  const getTotalPaid = (companyId) => {
+    return getCompanyPayments(companyId).reduce((sum, p) => sum + (p.amount || 0), 0);
+  };
+
+  const getExpectedAnnualPayment = (company) => {
+    return company.monthly_payment ? company.monthly_payment * 12 : 0;
+  };
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-start gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Empresas Parceiras</h1>
-          <p className="text-slate-500 mt-1">{companies.length} empresa{companies.length !== 1 ? 's' : ''}</p>
+    <div className="min-h-screen bg-slate-50">
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+          <div>
+            <h1 className="text-2xl font-semibold text-slate-900">Empresas Parceiras</h1>
+            <p className="text-slate-500 mt-1">{companies.length} empresas cadastradas</p>
+          </div>
+          <Button onClick={() => setShowForm(true)} className="gap-2">
+            <Plus className="w-4 h-4" />
+            Nova empresa
+          </Button>
         </div>
-        <Button onClick={() => { setEditingCompany(null); setFormOpen(true); }}>
-          <Plus className="w-4 h-4 mr-2" />
-          Nova Empresa
-        </Button>
+
+        {/* Info Card */}
+        <Card className="mb-6 bg-blue-50 border-blue-200">
+          <CardContent className="pt-6">
+            <div className="flex gap-3">
+              <Building2 className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
+              <div>
+                <h3 className="font-semibold text-blue-900 mb-1">Sobre Empresas Parceiras</h3>
+                <p className="text-sm text-blue-800">
+                  Cadastre empresas que pagam pelos serviços dos seus clientes. Os pagamentos mensais fixos 
+                  serão registrados no financeiro e divididos proporcionalmente entre os projetos ativos.
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Search */}
+        <div className="relative mb-6">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+          <Input
+            placeholder="Buscar empresas..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-10 bg-white"
+          />
+        </div>
+
+        {/* Table */}
+        <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-slate-50">
+                  <TableHead className="font-semibold">Nome</TableHead>
+                  <TableHead className="font-semibold">CNPJ</TableHead>
+                  <TableHead className="font-semibold">Contato</TableHead>
+                  <TableHead className="font-semibold">Email</TableHead>
+                  <TableHead className="font-semibold">Telefone</TableHead>
+                  <TableHead className="font-semibold text-right">Valor Mensal</TableHead>
+                  <TableHead className="font-semibold text-right">Total Pago</TableHead>
+                  <TableHead className="font-semibold text-right">A Pagar (Anual)</TableHead>
+                  <TableHead className="font-semibold text-center">Ações</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredCompanies.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={9} className="text-center py-8 text-slate-500">
+                      Nenhuma empresa encontrada
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  filteredCompanies.map((company) => {
+                    const totalPaid = getTotalPaid(company.id);
+                    const expectedAnnual = getExpectedAnnualPayment(company);
+                    const remaining = expectedAnnual - totalPaid;
+                    
+                    return (
+                      <TableRow key={company.id} className="hover:bg-slate-50">
+                        <TableCell className="font-medium">{company.name}</TableCell>
+                        <TableCell className="text-sm text-slate-600">{company.cnpj || "—"}</TableCell>
+                        <TableCell className="text-sm text-slate-600">{company.contact_person || "—"}</TableCell>
+                        <TableCell className="text-sm text-slate-600">{company.email || "—"}</TableCell>
+                        <TableCell className="text-sm text-slate-600">{company.phone || "—"}</TableCell>
+                        <TableCell className="text-right font-medium text-green-600">
+                          {formatCurrency(company.monthly_payment)}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button
+                            variant="ghost"
+                            className="h-auto p-0 hover:underline font-medium text-blue-600"
+                            onClick={() => setViewingPayments(company)}
+                          >
+                            {formatCurrency(totalPaid)}
+                          </Button>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {remaining > 0 ? (
+                            <span className="font-medium text-orange-600">{formatCurrency(remaining)}</span>
+                          ) : (
+                            <Badge className="bg-green-100 text-green-700 border-0">Em dia</Badge>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center justify-center gap-1">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8"
+                              onClick={() => setEditingCompany(company)}
+                            >
+                              <Pencil className="w-4 h-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+                              onClick={() => setDeletingCompany(company)}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </div>
       </div>
 
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-        <Input
-          placeholder="Buscar empresas..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="pl-10"
-        />
-      </div>
+      {/* Create Dialog */}
+      <Dialog open={showForm} onOpenChange={setShowForm}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Nova empresa parceira</DialogTitle>
+          </DialogHeader>
+          <PartnerCompanyForm
+            onSubmit={(data) => createMutation.mutate(data)}
+            onCancel={() => setShowForm(false)}
+            isLoading={createMutation.isPending}
+          />
+        </DialogContent>
+      </Dialog>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-slate-50 border-b border-slate-200">
-              <tr>
-                <th className="px-6 py-3 text-left text-sm font-semibold text-slate-900">Nome</th>
-                <th className="px-6 py-3 text-left text-sm font-semibold text-slate-900">CNPJ</th>
-                <th className="px-6 py-3 text-left text-sm font-semibold text-slate-900">Contato</th>
-                <th className="px-6 py-3 text-right text-sm font-semibold text-slate-900">Pagamento Mensal</th>
-                <th className="px-6 py-3 text-right text-sm font-semibold text-slate-900">Ações</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200">
-              {filteredCompanies.length === 0 ? (
-                <tr>
-                  <td colSpan="5" className="px-6 py-8 text-center text-slate-500">
-                    Nenhuma empresa encontrada
-                  </td>
-                </tr>
+      {/* Edit Dialog */}
+      <Dialog open={!!editingCompany} onOpenChange={() => setEditingCompany(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Editar empresa parceira</DialogTitle>
+          </DialogHeader>
+          <PartnerCompanyForm
+            company={editingCompany}
+            onSubmit={(data) => updateMutation.mutate({ id: editingCompany.id, data })}
+            onCancel={() => setEditingCompany(null)}
+            isLoading={updateMutation.isPending}
+          />
+        </DialogContent>
+      </Dialog>
+
+      {/* Payments Dialog */}
+      <Dialog open={!!viewingPayments} onOpenChange={() => setViewingPayments(null)}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Pagamentos - {viewingPayments?.name}</DialogTitle>
+          </DialogHeader>
+          {viewingPayments && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-3 gap-4">
+                <Card className="p-4 bg-blue-50 border-blue-200">
+                  <div className="text-sm text-blue-600 mb-1">Valor Mensal</div>
+                  <div className="text-xl font-semibold text-blue-900">
+                    {formatCurrency(viewingPayments.monthly_payment)}
+                  </div>
+                </Card>
+                <Card className="p-4 bg-green-50 border-green-200">
+                  <div className="text-sm text-green-600 mb-1">Total Pago</div>
+                  <div className="text-xl font-semibold text-green-900">
+                    {formatCurrency(getTotalPaid(viewingPayments.id))}
+                  </div>
+                </Card>
+                <Card className="p-4 bg-orange-50 border-orange-200">
+                  <div className="text-sm text-orange-600 mb-1">A Pagar (Anual)</div>
+                  <div className="text-xl font-semibold text-orange-900">
+                    {formatCurrency(getExpectedAnnualPayment(viewingPayments) - getTotalPaid(viewingPayments.id))}
+                  </div>
+                </Card>
+              </div>
+
+              <div className="space-y-2">
+                <h3 className="font-semibold text-slate-900">Histórico de Pagamentos</h3>
+                {getCompanyPayments(viewingPayments.id).length === 0 ? (
+                <div className="text-center py-8 text-slate-500 bg-slate-50 rounded-lg">
+                  Nenhum pagamento registrado
+                </div>
               ) : (
-                filteredCompanies.map((company) => (
-                  <tr key={company.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="px-6 py-4 font-medium text-slate-900">{company.name}</td>
-                    <td className="px-6 py-4 text-slate-600">{company.cnpj}</td>
-                    <td className="px-6 py-4 text-slate-600">{company.contact_person}</td>
-                    <td className="px-6 py-4 text-right font-medium text-slate-900">
-                      {formatCurrency(company.monthly_payment)}
-                    </td>
-                    <td className="px-6 py-4 text-right space-x-2">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                          setEditingCompany(company);
-                          setFormOpen(true);
-                        }}
-                      >
-                        <Pencil className="w-4 h-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setDeleteCompany(company)}
-                        className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    </td>
-                  </tr>
-                ))
+                <div className="border rounded-lg overflow-hidden">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-slate-50">
+                        <TableHead>Data</TableHead>
+                        <TableHead>Valor</TableHead>
+                        <TableHead>Método</TableHead>
+                        <TableHead>Observações</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {getCompanyPayments(viewingPayments.id)
+                        .sort((a, b) => new Date(b.payment_date) - new Date(a.payment_date))
+                        .map((payment) => (
+                          <TableRow key={payment.id}>
+                            <TableCell>
+                              {new Date(payment.payment_date).toLocaleDateString('pt-BR')}
+                            </TableCell>
+                            <TableCell className="font-medium text-green-600">
+                              {formatCurrency(payment.amount)}
+                            </TableCell>
+                            <TableCell className="text-sm text-slate-600">
+                              {payment.payment_method === 'transfer' ? 'Transferência' :
+                               payment.payment_method === 'pix' ? 'PIX' :
+                               payment.payment_method === 'cash' ? 'Dinheiro' :
+                               payment.payment_method === 'check' ? 'Cheque' :
+                               payment.payment_method === 'card' ? 'Cartão' :
+                               payment.payment_method === 'boleto' ? 'Boleto' :
+                               payment.payment_method || '—'}
+                            </TableCell>
+                            <TableCell className="text-sm text-slate-600">
+                              {payment.notes || "—"}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                    </TableBody>
+                  </Table>
+                </div>
               )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
-      <PartnerCompanyForm
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        company={editingCompany}
-        onSubmit={handleSubmit}
-        isSubmitting={createMutation.isPending || updateMutation.isPending}
-      />
-
-      <AlertDialog open={!!deleteCompany} onOpenChange={() => setDeleteCompany(null)}>
+      {/* Delete Confirmation */}
+      <AlertDialog open={!!deletingCompany} onOpenChange={() => setDeletingCompany(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Excluir empresa?</AlertDialogTitle>
+            <AlertDialogTitle>Excluir empresa</AlertDialogTitle>
             <AlertDialogDescription>
-              Tem certeza que deseja excluir "{deleteCompany?.name}"? Esta ação não pode ser desfeita.
+              Tem certeza que deseja excluir a empresa "{deletingCompany?.name}"? Esta ação não pode ser desfeita.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => deleteMutation.mutate(deleteCompany.id)}
               className="bg-red-600 hover:bg-red-700"
+              onClick={() => deleteMutation.mutate(deletingCompany.id)}
             >
               Excluir
             </AlertDialogAction>

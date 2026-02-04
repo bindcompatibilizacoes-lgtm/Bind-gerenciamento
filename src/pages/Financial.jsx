@@ -1,35 +1,44 @@
-import React, { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Plus, ArrowDownCircle, ArrowUpCircle, Trash2, Pencil } from 'lucide-react';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
-import PaymentForm from '../components/forms/PaymentForm';
-import MonthlyExpenseForm from '../components/forms/MonthlyExpenseForm';
-import MonthlyExpensePaymentForm from '../components/forms/MonthlyExpensePaymentForm';
+import { useState } from "react";
+import { base44 } from "@/api/base44Client";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Plus, Pencil, Trash2, ArrowDownCircle, ArrowUpCircle, DollarSign, ChevronRight, FileText, Download, Calendar, TrendingUp, Wallet, CheckCircle2 } from "lucide-react";
+import { createPageUrl } from "@/utils";
+import PaymentForm from "../components/forms/PaymentForm";
+import MonthlyExpenseForm from "../components/forms/MonthlyExpenseForm";
+import ExpensePaymentForm from "../components/forms/ExpensePaymentForm";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
 
-export default function Financial() {
+const paymentMethodLabels = {
+  cash: "Dinheiro",
+  transfer: "Transferência",
+  pix: "PIX",
+  check: "Cheque",
+  card: "Cartão",
+  boleto: "Boleto"
+};
+
+export default function FinancialPage() {
   const [showPaymentDialog, setShowPaymentDialog] = useState(false);
   const [editingPayment, setEditingPayment] = useState(null);
-  const [deletePayment, setDeletePayment] = useState(null);
+  const [deletingPayment, setDeletingPayment] = useState(null);
+  const [selectedClient, setSelectedClient] = useState(null);
+  const [selectedProfessional, setSelectedProfessional] = useState(null);
   const [showExpenseDialog, setShowExpenseDialog] = useState(false);
   const [editingExpense, setEditingExpense] = useState(null);
-  const [deleteExpense, setDeleteExpense] = useState(null);
+  const [deletingExpense, setDeletingExpense] = useState(null);
   const [showExpensePaymentDialog, setShowExpensePaymentDialog] = useState(false);
-  const [deleteExpensePayment, setDeleteExpensePayment] = useState(null);
+  const [editingExpensePayment, setEditingExpensePayment] = useState(null);
+  const [deletingExpensePayment, setDeletingExpensePayment] = useState(null);
+  const [showDistributionDialog, setShowDistributionDialog] = useState(false);
+  const [deletingDistribution, setDeletingDistribution] = useState(null);
+
   const queryClient = useQueryClient();
 
   const { data: payments = [] } = useQuery({
@@ -44,12 +53,17 @@ export default function Financial() {
 
   const { data: clients = [] } = useQuery({
     queryKey: ['clients'],
-    queryFn: () => base44.entities.Client.list(),
+    queryFn: () => base44.entities.Client.list('-name'),
   });
 
   const { data: professionals = [] } = useQuery({
     queryKey: ['professionals'],
-    queryFn: () => base44.entities.Professional.list(),
+    queryFn: () => base44.entities.Professional.list('-name'),
+  });
+
+  const { data: partnerCompanies = [] } = useQuery({
+    queryKey: ['partnerCompanies'],
+    queryFn: () => base44.entities.PartnerCompany.list(),
   });
 
   const { data: monthlyExpenses = [] } = useQuery({
@@ -57,53 +71,52 @@ export default function Financial() {
     queryFn: () => base44.entities.MonthlyExpense.list('-created_date'),
   });
 
-  const { data: employees = [] } = useQuery({
-    queryKey: ['employees'],
-    queryFn: () => base44.entities.Employee.list(),
-  });
-
-  const { data: partners = [] } = useQuery({
-    queryKey: ['partners'],
-    queryFn: () => base44.entities.Partner.list(),
-  });
-
   const { data: expensePayments = [] } = useQuery({
     queryKey: ['expensePayments'],
     queryFn: () => base44.entities.MonthlyExpensePayment.list('-payment_date'),
   });
 
-  const createMutation = useMutation({
-    mutationFn: async (data) => {
-      const payment = await base44.entities.Payment.create(data);
-      
-      // Atualizar projeto
-      const project = projects.find(p => p.id === data.project_id);
-      if (project) {
-        if (data.type === 'received_from_client') {
-          await base44.entities.Project.update(data.project_id, {
-            received_from_client: (project.received_from_client || 0) + data.amount,
-          });
-        } else if (data.type === 'paid_to_professional') {
-          await base44.entities.Project.update(data.project_id, {
-            paid_to_professional: (project.paid_to_professional || 0) + data.amount,
-          });
-        }
-      }
-      
-      return payment;
-    },
+  const { data: distributions = [] } = useQuery({
+    queryKey: ['profitDistributions'],
+    queryFn: () => base44.entities.ProfitDistribution.list('-distribution_date'),
+  });
+
+  const { data: employees = [] } = useQuery({
+    queryKey: ['employees'],
+    queryFn: () => base44.entities.Employee.list(),
+  });
+
+  const { data: partnersList = [] } = useQuery({
+    queryKey: ['partners'],
+    queryFn: () => base44.entities.Partner.list(),
+  });
+
+  const createPaymentMutation = useMutation({
+    mutationFn: (paymentData) => base44.entities.Payment.create(paymentData),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['payments'] });
       queryClient.invalidateQueries({ queryKey: ['projects'] });
       setShowPaymentDialog(false);
+      setEditingPayment(null);
     },
   });
 
-  const deleteMutation = useMutation({
+  const updatePaymentMutation = useMutation({
+    mutationFn: ({ id, paymentData }) => base44.entities.Payment.update(id, paymentData),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['payments'] });
+      queryClient.invalidateQueries({ queryKey: ['projects'] });
+      setShowPaymentDialog(false);
+      setEditingPayment(null);
+    },
+  });
+
+  const deletePaymentMutation = useMutation({
     mutationFn: (id) => base44.entities.Payment.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['payments'] });
-      setDeletePayment(null);
+      queryClient.invalidateQueries({ queryKey: ['projects'] });
+      setDeletingPayment(null);
     },
   });
 
@@ -112,6 +125,16 @@ export default function Financial() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['monthlyExpenses'] });
       setShowExpenseDialog(false);
+      setEditingExpense(null);
+    },
+  });
+
+  const updateExpenseMutation = useMutation({
+    mutationFn: ({ id, data }) => base44.entities.MonthlyExpense.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['monthlyExpenses'] });
+      setShowExpenseDialog(false);
+      setEditingExpense(null);
     },
   });
 
@@ -119,7 +142,7 @@ export default function Financial() {
     mutationFn: (id) => base44.entities.MonthlyExpense.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['monthlyExpenses'] });
-      setDeleteExpense(null);
+      setDeletingExpense(null);
     },
   });
 
@@ -128,358 +151,985 @@ export default function Financial() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['expensePayments'] });
       setShowExpensePaymentDialog(false);
+      setEditingExpensePayment(null);
     },
   });
 
-  const deleteExpensePaymentMutation = useMutation({
-    mutationFn: (id) => base44.entities.MonthlyExpensePayment.delete(id),
+  const updateExpensePaymentMutation = useMutation({
+    mutationFn: ({ id, data }) => base44.entities.MonthlyExpensePayment.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['expensePayments'] });
-      setDeleteExpensePayment(null);
+      setShowExpensePaymentDialog(false);
+      setEditingExpensePayment(null);
     },
   });
 
-  const formatCurrency = (value) => {
-    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value || 0);
+
+
+  const createDistributionMutation = useMutation({
+    mutationFn: (data) => base44.entities.ProfitDistribution.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['profitDistributions'] });
+      setShowDistributionDialog(false);
+    },
+  });
+
+  const deleteDistributionMutation = useMutation({
+    mutationFn: (id) => base44.entities.ProfitDistribution.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['profitDistributions'] });
+      setDeletingDistribution(null);
+    },
+  });
+
+  const handleSubmitPayment = (paymentData) => {
+    if (editingPayment) {
+      updatePaymentMutation.mutate({ id: editingPayment.id, paymentData });
+    } else {
+      createPaymentMutation.mutate(paymentData);
+    }
   };
 
-  const getClientName = (id) => clients.find(c => c.id === id)?.name || '-';
-  const getProfessionalName = (id) => professionals.find(p => p.id === id)?.name || '-';
-  const getProjectName = (id) => projects.find(p => p.id === id)?.name || '-';
-  const getExpenseName = (id) => monthlyExpenses.find(e => e.id === id)?.name || '-';
+  const getProjectName = (projectId) => {
+    const project = projects.find(p => p.id === projectId);
+    return project?.name || "-";
+  };
+
+  const getClientName = (clientId) => {
+    const client = clients.find(c => c.id === clientId);
+    return client?.name || "-";
+  };
+
+  const getProfessionalName = (professionalId) => {
+    const professional = professionals.find(p => p.id === professionalId);
+    return professional?.name || "-";
+  };
+
+  const getPartnerCompanyName = (partnerCompanyId) => {
+    const company = partnerCompanies.find(c => c.id === partnerCompanyId);
+    return company?.name || null;
+  };
+
+  const getEmployeeName = (employeeId) => {
+    const employee = employees.find(e => e.id === employeeId);
+    return employee?.name || "-";
+  };
+
+  const getPartnerName = (partnerId) => {
+    const partner = partnersList.find(p => p.id === partnerId);
+    return partner?.name || "-";
+  };
+
+  const totalReceived = payments
+    .filter(p => p.type === "received_from_client")
+    .reduce((sum, p) => sum + (p.amount || 0), 0);
+  
+  const totalPaid = payments
+    .filter(p => p.type === "paid_to_professional")
+    .reduce((sum, p) => sum + (p.amount || 0), 0);
+  
+  const totalMonthlyExpenses = monthlyExpenses
+    .filter(e => e.is_active)
+    .reduce((sum, e) => sum + (e.amount || 0), 0);
+
+  const totalDistributed = distributions
+    .reduce((sum, d) => sum + (d.profit_distribution || 0) + (d.cash_reserve || 0) + (d.investment_reserve || 0), 0);
+  
+  const balance = totalReceived - totalPaid - totalMonthlyExpenses - totalDistributed;
+
+  const formatCurrency = (value) => {
+    return `R$ ${value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
+  };
+
+  // Pagamentos por profissional
+  const professionalPayments = professionals.map(prof => {
+    const profPayments = payments.filter(p => 
+      p.type === "paid_to_professional" && p.professional_id === prof.id
+    );
+    const total = profPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
+    return { professional: prof, payments: profPayments, total };
+  }).filter(p => p.total > 0);
+
+  const expenseTypeLabels = {
+    employee: "Funcionário",
+    management_company: "Empresa de Administração",
+    rent: "Aluguel",
+    pro_labore: "Pró-labore"
+  };
+
+  const handleSubmitExpensePayment = (data) => {
+    const { selectedExpenses, ...paymentData } = data;
+    const activeExpenses = monthlyExpenses.filter(e => e.is_active);
+    
+    // Criar um registro para cada gasto selecionado
+    const paymentsToCreate = activeExpenses
+      .filter(expense => selectedExpenses.includes(expense.id))
+      .map(expense => ({
+        monthly_expense_id: expense.id,
+        payment_date: paymentData.payment_date,
+        month: paymentData.month,
+        amount: expense.amount,
+        payment_method: paymentData.payment_method,
+        notes: paymentData.notes
+      }));
+
+    // Criar múltiplos registros em paralelo
+    Promise.all(paymentsToCreate.map(payment => 
+      base44.entities.MonthlyExpensePayment.create(payment)
+    )).then(() => {
+      queryClient.invalidateQueries({ queryKey: ['expensePayments'] });
+      setShowExpensePaymentDialog(false);
+    });
+  };
+
+  const handleCalculateDistribution = () => {
+    const profitShare = balance * 0.5;
+    const partner1 = profitShare / 2;
+    const partner2 = profitShare / 2;
+    const cashReserve = balance * 0.3;
+    const investmentReserve = balance * 0.2;
+
+    createDistributionMutation.mutate({
+      distribution_date: new Date().toISOString().split('T')[0],
+      available_balance: balance,
+      profit_distribution: profitShare,
+      partner1_amount: partner1,
+      partner2_amount: partner2,
+      cash_reserve: cashReserve,
+      investment_reserve: investmentReserve
+    });
+  };
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Financeiro</h1>
-        <p className="text-slate-500 mt-1">Gestão completa do financeiro</p>
-      </div>
+    <div className="min-h-screen bg-slate-50 p-6">
+      <div className="max-w-7xl mx-auto space-y-8">
+        {/* Header */}
+         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+           <div>
+             <h1 className="text-3xl font-bold text-slate-900">Financeiro</h1>
+             <p className="text-slate-500 mt-1">Gestão de transações, despesas e distribuição de lucros</p>
+           </div>
+         </div>
 
-      <Tabs defaultValue="overview" className="w-full">
-        <TabsList>
-          <TabsTrigger value="overview">Visão Geral</TabsTrigger>
-          <TabsTrigger value="payments">Transações</TabsTrigger>
-          <TabsTrigger value="expenses">Gastos Mensais</TabsTrigger>
-          <TabsTrigger value="distributions">Distribuição de Lucros</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="overview" className="mt-6">
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-8">
-            <h3 className="text-lg font-semibold text-slate-900 mb-4">Visão Geral Financeira</h3>
-            <p className="text-slate-500">Em desenvolvimento...</p>
-          </div>
-        </TabsContent>
-
-        <TabsContent value="payments" className="mt-6 space-y-6">
-          <div className="flex justify-between items-center">
-            <h3 className="text-lg font-semibold text-slate-900">Transações</h3>
-            <Button onClick={() => { setEditingPayment(null); setShowPaymentDialog(true); }}>
-              <Plus className="w-4 h-4 mr-2" />
-              Nova Transação
-            </Button>
-          </div>
-
-          {payments.length === 0 && (
-            <Card className="p-6">
-              <div className="flex flex-col items-center gap-3 text-center">
-                <p className="text-slate-600">Nenhuma transação cadastrada</p>
-                <Button onClick={() => { setEditingPayment(null); setShowPaymentDialog(true); }}>
-                  <Plus className="w-4 h-4 mr-2" />
-                  Cadastrar primeira transação
-                </Button>
+        {/* Summary Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-sm font-medium text-slate-600">
+                Recebido
+              </CardTitle>
+              <ArrowDownCircle className="w-5 h-5 text-green-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-green-600">
+                {formatCurrency(totalReceived)}
               </div>
-            </Card>
-          )}
+            </CardContent>
+          </Card>
 
-          {payments.length > 0 && (
-            <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead className="bg-slate-50 border-b border-slate-200">
-                    <tr>
-                      <th className="px-6 py-3 text-left text-sm font-semibold text-slate-900">Data</th>
-                      <th className="px-6 py-3 text-left text-sm font-semibold text-slate-900">Tipo</th>
-                      <th className="px-6 py-3 text-left text-sm font-semibold text-slate-900">Projeto</th>
-                      <th className="px-6 py-3 text-left text-sm font-semibold text-slate-900">Cliente/Prof.</th>
-                      <th className="px-6 py-3 text-right text-sm font-semibold text-slate-900">Valor</th>
-                      <th className="px-6 py-3 text-left text-sm font-semibold text-slate-900">Método</th>
-                      <th className="px-6 py-3 text-right text-sm font-semibold text-slate-900">Ações</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200">
-                    {payments.map((payment) => (
-                      <tr key={payment.id} className="hover:bg-slate-50">
-                        <td className="px-6 py-4 text-sm text-slate-600">
-                          {format(new Date(payment.payment_date), 'dd/MM/yyyy', { locale: ptBR })}
-                        </td>
-                        <td className="px-6 py-4">
-                          <div className="flex items-center gap-2">
-                            {payment.type === 'received_from_client' ? (
-                              <>
-                                <ArrowDownCircle className="w-4 h-4 text-green-600" />
-                                <span className="text-sm text-green-700">Recebimento</span>
-                              </>
-                            ) : (
-                              <>
-                                <ArrowUpCircle className="w-4 h-4 text-red-600" />
-                                <span className="text-sm text-red-700">Pagamento</span>
-                              </>
-                            )}
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 text-sm text-slate-900">{getProjectName(payment.project_id)}</td>
-                        <td className="px-6 py-4 text-sm text-slate-600">
-                          {payment.type === 'received_from_client'
-                            ? getClientName(payment.client_id)
-                            : getProfessionalName(payment.professional_id)}
-                        </td>
-                        <td className={`px-6 py-4 text-sm text-right font-medium ${
-                          payment.type === 'received_from_client' ? 'text-green-700' : 'text-red-700'
-                        }`}>
-                          {formatCurrency(payment.amount)}
-                        </td>
-                        <td className="px-6 py-4 text-sm text-slate-600 capitalize">
-                          {payment.payment_method?.replace('_', ' ')}
-                        </td>
-                        <td className="px-6 py-4 text-right space-x-2">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setDeletePayment(payment)}
-                            className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-sm font-medium text-slate-600">
+                Pago
+              </CardTitle>
+              <ArrowUpCircle className="w-5 h-5 text-red-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-red-600">
+                {formatCurrency(totalPaid)}
               </div>
-            </div>
-          )}
+            </CardContent>
+          </Card>
 
-          <PaymentForm
-            open={showPaymentDialog}
-            onOpenChange={setShowPaymentDialog}
-            payment={editingPayment}
-            projects={projects}
-            clients={clients}
-            professionals={professionals}
-            onSubmit={(data) => createMutation.mutate(data)}
-            isSubmitting={createMutation.isPending}
-          />
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-sm font-medium text-slate-600">
+                Gastos Mensais
+              </CardTitle>
+              <Calendar className="w-5 h-5 text-orange-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-orange-600">
+                {formatCurrency(totalMonthlyExpenses)}
+              </div>
+            </CardContent>
+          </Card>
 
-          <AlertDialog open={!!deletePayment} onOpenChange={() => setDeletePayment(null)}>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Excluir transação?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  Esta ação não pode ser desfeita.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={() => deleteMutation.mutate(deletePayment.id)}
-                  className="bg-red-600 hover:bg-red-700"
-                >
-                  Excluir
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        </TabsContent>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-sm font-medium text-slate-600">
+                Distribuído
+              </CardTitle>
+              <TrendingUp className="w-5 h-5 text-purple-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-purple-600">
+                {formatCurrency(totalDistributed)}
+              </div>
+            </CardContent>
+          </Card>
 
-        <TabsContent value="expenses" className="mt-6 space-y-8">
-          <div>
-            <div className="flex justify-between items-center mb-6">
-              <h3 className="text-lg font-semibold text-slate-900">Gastos Recorrentes</h3>
-              <Button onClick={() => { setEditingExpense(null); setShowExpenseDialog(true); }}>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-sm font-medium text-slate-600">
+                Saldo Disponível
+              </CardTitle>
+              <Wallet className={`w-5 h-5 ${balance >= 0 ? 'text-blue-600' : 'text-orange-600'}`} />
+            </CardHeader>
+            <CardContent>
+              <div className={`text-2xl font-bold ${balance >= 0 ? 'text-blue-600' : 'text-orange-600'}`}>
+                {formatCurrency(balance)}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Tabs */}
+        <Tabs defaultValue="transactions" className="space-y-6">
+          <TabsList className="grid w-full grid-cols-4">
+            <TabsTrigger value="transactions">Transações</TabsTrigger>
+            <TabsTrigger value="expenses">Gastos Mensais</TabsTrigger>
+            <TabsTrigger value="expense-payments">Pagamentos de Gastos</TabsTrigger>
+            <TabsTrigger value="distribution">Distribuição</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="transactions" className="space-y-6">
+            <div className="flex justify-end">
+              <Button onClick={() => {
+                setEditingPayment(null);
+                setShowPaymentDialog(true);
+              }}>
                 <Plus className="w-4 h-4 mr-2" />
-                Novo Gasto
+                Nova transação
               </Button>
             </div>
 
-          {monthlyExpenses.filter(e => e.is_active).length === 0 && (
-            <Card className="p-6">
-              <div className="flex flex-col items-center gap-3 text-center">
-                <p className="text-slate-600">Nenhum gasto recorrente cadastrado</p>
-                <Button onClick={() => { setEditingExpense(null); setShowExpenseDialog(true); }}>
-                  <Plus className="w-4 h-4 mr-2" />
-                  Cadastrar primeiro gasto
-                </Button>
+        {/* Clientes e Profissionais lado a lado */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Clientes com Botão de Pagamentos */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Clientes</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2 max-h-[400px] overflow-y-auto">
+                {clients.map(client => {
+                  const clientPayments = payments.filter(p => p.client_id === client.id);
+                  const hasPayments = clientPayments.length > 0;
+                  
+                  return (
+                    <div 
+                      key={client.id} 
+                      className="flex items-center justify-between p-3 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors"
+                    >
+                      <div>
+                        <p className="font-medium text-slate-900">{client.name}</p>
+                        <p className="text-sm text-slate-500">
+                          {clientPayments.length} {clientPayments.length === 1 ? 'registro' : 'registros'}
+                        </p>
+                      </div>
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => setSelectedClient(client)}
+                        disabled={!hasPayments}
+                      >
+                        Ver Pagamentos
+                        <ChevronRight className="w-4 h-4 ml-1" />
+                      </Button>
+                    </div>
+                  );
+                })}
               </div>
-            </Card>
-          )}
+            </CardContent>
+          </Card>
 
-          {monthlyExpenses.filter(e => e.is_active).length > 0 && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {/* Profissionais - Quanto foi pago */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Pagamentos a Profissionais</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2 max-h-[400px] overflow-y-auto">
+                {professionalPayments.length === 0 ? (
+                  <p className="text-slate-500 text-sm italic">Nenhum pagamento registrado</p>
+                ) : (
+                  professionalPayments.map(({ professional, total, payments: profPayments }) => (
+                    <div 
+                      key={professional.id} 
+                      className="flex items-center justify-between p-3 bg-red-50 rounded-lg border border-red-200"
+                    >
+                      <div>
+                        <p className="font-medium text-slate-900">{professional.name}</p>
+                        <p className="text-sm text-slate-600">
+                          {profPayments.length} {profPayments.length === 1 ? 'pagamento' : 'pagamentos'}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-red-700">{formatCurrency(total)}</span>
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => setSelectedProfessional(professional)}
+                        >
+                          Detalhes
+                        </Button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Recebimentos e Pagamentos lado a lado */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Recebimentos */}
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle className="flex items-center gap-2 text-green-700">
+                <ArrowDownCircle className="w-5 h-5" />
+                Recebimentos
+              </CardTitle>
+              <Badge variant="outline" className="text-green-700">
+                {payments.filter(p => p.type === "received_from_client").length} registros
+              </Badge>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2 max-h-[500px] overflow-y-auto">
+                {payments.filter(p => p.type === "received_from_client").length === 0 ? (
+                  <p className="text-slate-500 text-sm italic">Nenhum recebimento registrado</p>
+                ) : (
+                  payments
+                    .filter(p => p.type === "received_from_client")
+                    .map(payment => {
+                      const partnerCompany = getPartnerCompanyName(payment.partner_company_id);
+                      
+                      return (
+                        <div key={payment.id} className="p-3 bg-green-50 rounded-lg border border-green-200 hover:border-green-300 transition-colors">
+                          <div className="flex justify-between items-start">
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2 mb-1">
+                                <p className="text-sm font-medium">{getProjectName(payment.project_id)}</p>
+                                {partnerCompany && (
+                                  <Badge variant="outline" className="text-xs border-purple-600 text-purple-600">
+                                    {partnerCompany}
+                                  </Badge>
+                                )}
+                              </div>
+                              <p className="text-xs text-slate-600">
+                                Cliente: {getClientName(payment.client_id)}
+                              </p>
+                              <p className="text-xs text-slate-600">
+                                {format(new Date(payment.payment_date), "dd/MM/yyyy", { locale: ptBR })} • {paymentMethodLabels[payment.payment_method]}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-semibold text-green-700">
+                                {formatCurrency(payment.amount)}
+                              </span>
+                              <div className="flex gap-1">
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-6 w-6"
+                                  onClick={() => {
+                                    setEditingPayment(payment);
+                                    setShowPaymentDialog(true);
+                                  }}
+                                >
+                                  <Pencil className="w-3 h-3" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-6 w-6 text-red-600"
+                                  onClick={() => setDeletingPayment(payment)}
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </Button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Pagamentos */}
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle className="flex items-center gap-2 text-red-700">
+                <ArrowUpCircle className="w-5 h-5" />
+                Pagamentos a Profissionais
+              </CardTitle>
+              <Badge variant="outline" className="text-red-700">
+                {payments.filter(p => p.type === "paid_to_professional").length} registros
+              </Badge>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2 max-h-[500px] overflow-y-auto">
+                {payments.filter(p => p.type === "paid_to_professional").length === 0 ? (
+                  <p className="text-slate-500 text-sm italic">Nenhum pagamento registrado</p>
+                ) : (
+                  payments
+                    .filter(p => p.type === "paid_to_professional")
+                    .map(payment => (
+                      <div key={payment.id} className="p-3 bg-red-50 rounded-lg border border-red-200 hover:border-red-300 transition-colors">
+                        <div className="flex justify-between items-start">
+                          <div className="flex-1">
+                            <p className="text-sm font-medium">{getProjectName(payment.project_id)}</p>
+                            <p className="text-xs text-slate-600">
+                              Cliente: {getClientName(payment.client_id)}
+                            </p>
+                            <p className="text-xs text-slate-600">
+                              Profissional: {getProfessionalName(payment.professional_id)}
+                            </p>
+                            <p className="text-xs text-slate-600">
+                              {format(new Date(payment.payment_date), "dd/MM/yyyy", { locale: ptBR })} • {paymentMethodLabels[payment.payment_method]}
+                            </p>
+                            {payment.receipt_file_url && (
+                              <a 
+                                href={payment.receipt_file_url} 
+                                target="_blank" 
+                                rel="noopener noreferrer"
+                                className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800 mt-1"
+                              >
+                                <FileText className="w-3 h-3" />
+                                Comprovante
+                              </a>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-semibold text-red-700">
+                              {formatCurrency(payment.amount)}
+                            </span>
+                            <div className="flex gap-1">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-6 w-6"
+                                onClick={() => {
+                                  setEditingPayment(payment);
+                                  setShowPaymentDialog(true);
+                                }}
+                              >
+                                <Pencil className="w-3 h-3" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-6 w-6 text-red-600"
+                                onClick={() => setDeletingPayment(payment)}
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </Button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+          </TabsContent>
+
+          <TabsContent value="expenses" className="space-y-6">
+            <div className="flex justify-between items-center">
+              <div>
+                <h2 className="text-xl font-semibold text-slate-900">Gastos Mensais Recorrentes</h2>
+                <p className="text-sm text-slate-500 mt-1">Total mensal: {formatCurrency(totalMonthlyExpenses)}</p>
+              </div>
+              <Button onClick={() => {
+                setEditingExpense(null);
+                setShowExpenseDialog(true);
+              }}>
+                <Plus className="w-4 h-4 mr-2" />
+                Novo gasto
+              </Button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {monthlyExpenses.filter(e => e.is_active).map((expense) => (
                 <Card key={expense.id} className="p-4">
-                  <div className="flex justify-between items-start mb-3">
-                    <div>
-                      <h4 className="font-semibold text-slate-900">{expense.name}</h4>
-                      <p className="text-sm text-slate-500 capitalize">{expense.type.replace('_', ' ')}</p>
+                  <div className="flex justify-between items-start">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-1">
+                        <Badge variant="outline">{expenseTypeLabels[expense.type]}</Badge>
+                        <h3 className="font-semibold text-slate-900">{expense.name}</h3>
+                      </div>
+                      <p className="text-2xl font-bold text-orange-600 mb-2">
+                        {formatCurrency(expense.amount)}/mês
+                      </p>
+                      {expense.type === "employee" && expense.employee_id && (
+                        <p className="text-xs text-slate-500 mb-1">
+                          Funcionário: {getEmployeeName(expense.employee_id)}
+                        </p>
+                      )}
+                      {expense.type === "pro_labore" && expense.partner_id && (
+                        <p className="text-xs text-slate-500 mb-1">
+                          Sócio: {getPartnerName(expense.partner_id)}
+                        </p>
+                      )}
+                      {expense.payment_day && (
+                        <p className="text-sm text-slate-600">Dia {expense.payment_day}</p>
+                      )}
+                      {expense.notes && (
+                        <p className="text-sm text-slate-500 mt-2">{expense.notes}</p>
+                      )}
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setDeleteExpense(expense)}
-                      className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </div>
-                  <div className="space-y-2">
-                    <p className="text-2xl font-bold text-slate-900">{formatCurrency(expense.amount)}</p>
-                    <div className="text-sm text-slate-500">
-                      <p>Vencimento: Dia {expense.due_day}</p>
-                      <p>Pagamento: Dia {expense.payment_day}</p>
+                    <div className="flex gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={() => {
+                          setEditingExpense(expense);
+                          setShowExpenseDialog(true);
+                        }}
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-red-600"
+                        onClick={() => setDeletingExpense(expense)}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
                     </div>
                   </div>
                 </Card>
               ))}
             </div>
-          )}
-          </div>
+          </TabsContent>
 
-          <div>
-            <div className="flex justify-between items-center mb-6">
-              <h3 className="text-lg font-semibold text-slate-900">Pagamentos de Gastos</h3>
-              <Button onClick={() => setShowExpensePaymentDialog(true)}>
+          <TabsContent value="expense-payments" className="space-y-6">
+            <div className="flex justify-between items-center">
+              <div>
+                <h2 className="text-xl font-semibold text-slate-900">Histórico de Pagamentos de Gastos</h2>
+                <p className="text-sm text-slate-500 mt-1">Registre quando os gastos mensais foram pagos</p>
+              </div>
+              <Button onClick={() => {
+                setShowExpensePaymentDialog(true);
+              }}>
                 <Plus className="w-4 h-4 mr-2" />
-                Registrar Pagamento
+                Registrar Pagamentos
               </Button>
             </div>
 
-            {expensePayments.length === 0 && (
-              <Card className="p-6">
-                <div className="flex flex-col items-center gap-3 text-center">
-                  <p className="text-slate-600">Nenhum pagamento de gasto registrado</p>
-                  <Button onClick={() => setShowExpensePaymentDialog(true)}>
-                    <Plus className="w-4 h-4 mr-2" />
-                    Registrar pagamentos
+            <div className="space-y-3">
+              {expensePayments.length === 0 ? (
+                <Card className="p-6">
+                  <p className="text-slate-500 text-center italic">Nenhum pagamento de gastos registrado</p>
+                </Card>
+              ) : (
+                expensePayments.map((payment) => {
+                  const expense = monthlyExpenses.find(e => e.id === payment.monthly_expense_id);
+                  return (
+                    <Card key={payment.id} className="p-4">
+                      <div className="flex justify-between items-start gap-4">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-3 mb-2">
+                            <CheckCircle2 className="w-5 h-5 text-green-600" />
+                            <div>
+                              <p className="font-semibold text-slate-900">
+                                {expense?.name || "Gasto"}
+                              </p>
+                              <p className="text-sm text-slate-600">
+                                {format(new Date(payment.month + '-01'), 'MMMM/yyyy', { locale: ptBR })} • Pago em {format(new Date(payment.payment_date), 'dd/MM/yyyy', { locale: ptBR })}
+                              </p>
+                            </div>
+                          </div>
+                          {payment.notes && (
+                            <p className="text-sm text-slate-500 mt-2">{payment.notes}</p>
+                          )}
+                        </div>
+                        <div className="flex items-end gap-3">
+                          <div className="text-right">
+                            <p className="text-2xl font-bold text-orange-600">
+                              {formatCurrency(payment.amount)}
+                            </p>
+                            <p className="text-xs text-slate-600 mt-1">
+                              {payment.payment_method ? 
+                                paymentMethodLabels[payment.payment_method] : '-'
+                              }
+                            </p>
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-red-600"
+                            onClick={() => setDeletingExpensePayment(payment)}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    </Card>
+                  );
+                })
+              )}
+            </div>
+          </TabsContent>
+
+          <TabsContent value="distribution" className="space-y-6">
+            <div>
+              <h2 className="text-xl font-semibold text-slate-900 mb-2">Controle de Distribuição</h2>
+              <p className="text-sm text-slate-500">Distribuição trimestral baseada no saldo disponível</p>
+            </div>
+
+            <Card className="p-6 bg-blue-50 border-blue-200">
+              <div className="space-y-4">
+                <div>
+                  <p className="text-sm text-blue-800 mb-1">Saldo Disponível</p>
+                  <p className="text-3xl font-bold text-blue-900">{formatCurrency(balance)}</p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-blue-300">
+                  <div>
+                    <p className="text-xs text-blue-700 mb-1">Distribuição de Lucro (50%)</p>
+                    <p className="text-xl font-bold text-blue-900">{formatCurrency(balance * 0.5)}</p>
+                    <p className="text-xs text-blue-700 mt-1">Sócio 1: {formatCurrency(balance * 0.25)}</p>
+                    <p className="text-xs text-blue-700">Sócio 2: {formatCurrency(balance * 0.25)}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-blue-700 mb-1">Caixa e Reserva (30%)</p>
+                    <p className="text-xl font-bold text-blue-900">{formatCurrency(balance * 0.3)}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-blue-700 mb-1">Investimentos (20%)</p>
+                    <p className="text-xl font-bold text-blue-900">{formatCurrency(balance * 0.2)}</p>
+                  </div>
+                </div>
+
+                <div className="pt-4">
+                  <Button 
+                    onClick={handleCalculateDistribution}
+                    disabled={balance <= 0 || createDistributionMutation.isPending}
+                    className="w-full"
+                  >
+                    Registrar Distribuição Trimestral
                   </Button>
                 </div>
-              </Card>
-            )}
-
-            {expensePayments.length > 0 && (
-              <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="w-full">
-                    <thead className="bg-slate-50 border-b border-slate-200">
-                      <tr>
-                        <th className="px-6 py-3 text-left text-sm font-semibold text-slate-900">Data Pgto</th>
-                        <th className="px-6 py-3 text-left text-sm font-semibold text-slate-900">Gasto</th>
-                        <th className="px-6 py-3 text-left text-sm font-semibold text-slate-900">Mês Ref.</th>
-                        <th className="px-6 py-3 text-right text-sm font-semibold text-slate-900">Valor</th>
-                        <th className="px-6 py-3 text-left text-sm font-semibold text-slate-900">Método</th>
-                        <th className="px-6 py-3 text-right text-sm font-semibold text-slate-900">Ações</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200">
-                      {expensePayments.map((payment) => (
-                        <tr key={payment.id} className="hover:bg-slate-50">
-                          <td className="px-6 py-4 text-sm text-slate-600">
-                            {format(new Date(payment.payment_date), 'dd/MM/yyyy', { locale: ptBR })}
-                          </td>
-                          <td className="px-6 py-4 text-sm text-slate-900">{getExpenseName(payment.monthly_expense_id)}</td>
-                          <td className="px-6 py-4 text-sm text-slate-600">
-                            {payment.month ? format(new Date(payment.month + '-01'), 'MMM/yyyy', { locale: ptBR }) : '-'}
-                          </td>
-                          <td className="px-6 py-4 text-sm text-right font-medium text-red-700">
-                            {formatCurrency(payment.amount)}
-                          </td>
-                          <td className="px-6 py-4 text-sm text-slate-600 capitalize">
-                            {payment.payment_method?.replace('_', ' ')}
-                          </td>
-                          <td className="px-6 py-4 text-right space-x-2">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => setDeleteExpensePayment(payment)}
-                              className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
               </div>
-            )}
-          </div>
+            </Card>
 
-          <MonthlyExpenseForm
-            open={showExpenseDialog}
-            onOpenChange={setShowExpenseDialog}
-            expense={editingExpense}
-            employees={employees}
-            partners={partners}
-            onSubmit={(data) => createExpenseMutation.mutate(data)}
-            isSubmitting={createExpenseMutation.isPending}
-          />
+            <div>
+              <h3 className="font-semibold text-slate-900 mb-4">Histórico de Distribuições</h3>
+              <div className="space-y-3">
+                {distributions.map((dist) => (
+                  <Card key={dist.id} className="p-4">
+                    <div className="flex justify-between items-start gap-4">
+                      <div className="flex-1">
+                        <p className="text-sm text-slate-600 mb-2">
+                          {format(new Date(dist.distribution_date), "dd/MM/yyyy", { locale: ptBR })}
+                        </p>
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                          <div>
+                            <p className="text-xs text-slate-500">Saldo Base</p>
+                            <p className="font-semibold text-slate-900">{formatCurrency(dist.available_balance)}</p>
+                          </div>
+                          <div>
+                            <p className="text-xs text-slate-500">Lucro (50%)</p>
+                            <p className="font-semibold text-green-600">{formatCurrency(dist.profit_distribution)}</p>
+                            <p className="text-xs text-slate-500">Sócio 1: {formatCurrency(dist.partner1_amount)}</p>
+                            <p className="text-xs text-slate-500">Sócio 2: {formatCurrency(dist.partner2_amount)}</p>
+                          </div>
+                          <div>
+                            <p className="text-xs text-slate-500">Caixa (30%)</p>
+                            <p className="font-semibold text-blue-600">{formatCurrency(dist.cash_reserve)}</p>
+                          </div>
+                          <div>
+                            <p className="text-xs text-slate-500">Investimento (20%)</p>
+                            <p className="font-semibold text-purple-600">{formatCurrency(dist.investment_reserve)}</p>
+                          </div>
+                        </div>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+                        onClick={() => setDeletingDistribution(dist)}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          </TabsContent>
+        </Tabs>
 
-          <MonthlyExpensePaymentForm
-            open={showExpensePaymentDialog}
-            onOpenChange={setShowExpensePaymentDialog}
-            monthlyExpenses={monthlyExpenses}
-            onSubmit={(data) => createExpensePaymentMutation.mutate(data)}
-            isSubmitting={createExpensePaymentMutation.isPending}
-          />
+        {/* Payment Dialog */}
+        <Dialog open={showPaymentDialog} onOpenChange={setShowPaymentDialog}>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>
+                {editingPayment ? "Editar registro" : "Novo registro financeiro"}
+              </DialogTitle>
+            </DialogHeader>
+            <div className="sr-only">Formulário para registrar pagamentos</div>
+            <PaymentForm
+              payment={editingPayment}
+              onSubmit={handleSubmitPayment}
+              onCancel={() => {
+                setShowPaymentDialog(false);
+                setEditingPayment(null);
+              }}
+              isLoading={createPaymentMutation.isPending || updatePaymentMutation.isPending}
+            />
+          </DialogContent>
+        </Dialog>
 
-          <AlertDialog open={!!deleteExpense} onOpenChange={() => setDeleteExpense(null)}>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Excluir gasto mensal?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  Esta ação não pode ser desfeita.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={() => deleteExpenseMutation.mutate(deleteExpense.id)}
-                  className="bg-red-600 hover:bg-red-700"
-                >
-                  Excluir
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+        {/* Client Details Dialog */}
+        <Dialog open={!!selectedClient} onOpenChange={() => setSelectedClient(null)}>
+          <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Pagamentos - {selectedClient?.name}</DialogTitle>
+            </DialogHeader>
+            <div className="sr-only">Detalhes de pagamentos do cliente</div>
+            <div className="space-y-4">
+              <div>
+                <h3 className="font-semibold text-green-700 mb-2 flex items-center gap-2">
+                  <ArrowDownCircle className="w-4 h-4" />
+                  Recebimentos
+                </h3>
+                {payments
+                  .filter(p => p.client_id === selectedClient?.id && p.type === "received_from_client")
+                  .map(payment => {
+                    const partnerCompany = getPartnerCompanyName(payment.partner_company_id);
+                    return (
+                      <div key={payment.id} className="p-3 bg-green-50 rounded-lg border border-green-200 mb-2">
+                        <div className="flex justify-between">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <p className="text-sm font-medium">{getProjectName(payment.project_id)}</p>
+                              {partnerCompany && (
+                                <Badge variant="outline" className="text-xs border-purple-600 text-purple-600">
+                                  {partnerCompany}
+                                </Badge>
+                              )}
+                            </div>
+                            <p className="text-xs text-slate-600">
+                              {format(new Date(payment.payment_date), "dd/MM/yyyy", { locale: ptBR })}
+                            </p>
+                          </div>
+                          <span className="font-semibold text-green-700">{formatCurrency(payment.amount)}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+              </div>
+              
+              <div>
+                <h3 className="font-semibold text-red-700 mb-2 flex items-center gap-2">
+                  <ArrowUpCircle className="w-4 h-4" />
+                  Pagamentos a Profissionais
+                </h3>
+                {payments
+                  .filter(p => p.client_id === selectedClient?.id && p.type === "paid_to_professional")
+                  .map(payment => (
+                    <div key={payment.id} className="p-3 bg-red-50 rounded-lg border border-red-200 mb-2">
+                      <div className="flex justify-between">
+                        <div>
+                          <p className="text-sm font-medium">{getProjectName(payment.project_id)}</p>
+                          <p className="text-xs text-slate-600">Prof: {getProfessionalName(payment.professional_id)}</p>
+                          <p className="text-xs text-slate-600">
+                            {format(new Date(payment.payment_date), "dd/MM/yyyy", { locale: ptBR })}
+                          </p>
+                          {payment.receipt_file_url && (
+                            <a 
+                              href={payment.receipt_file_url} 
+                              target="_blank" 
+                              rel="noopener noreferrer"
+                              className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800 mt-1"
+                            >
+                              <Download className="w-3 h-3" />
+                              Ver comprovante
+                            </a>
+                          )}
+                        </div>
+                        <span className="font-semibold text-red-700">{formatCurrency(payment.amount)}</span>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
 
-          <AlertDialog open={!!deleteExpensePayment} onOpenChange={() => setDeleteExpensePayment(null)}>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Excluir pagamento de gasto?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  Esta ação não pode ser desfeita.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={() => deleteExpensePaymentMutation.mutate(deleteExpensePayment.id)}
-                  className="bg-red-600 hover:bg-red-700"
-                >
-                  Excluir
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        </TabsContent>
+        {/* Professional Details Dialog */}
+        <Dialog open={!!selectedProfessional} onOpenChange={() => setSelectedProfessional(null)}>
+          <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Pagamentos - {selectedProfessional?.name}</DialogTitle>
+            </DialogHeader>
+            <div className="sr-only">Detalhes de pagamentos do profissional</div>
+            <div className="space-y-2">
+              {payments
+                .filter(p => p.professional_id === selectedProfessional?.id && p.type === "paid_to_professional")
+                .map(payment => (
+                  <div key={payment.id} className="p-3 bg-red-50 rounded-lg border border-red-200">
+                    <div className="flex justify-between">
+                      <div>
+                        <p className="text-sm font-medium">{getProjectName(payment.project_id)}</p>
+                        <p className="text-xs text-slate-600">Cliente: {getClientName(payment.client_id)}</p>
+                        <p className="text-xs text-slate-600">
+                          {format(new Date(payment.payment_date), "dd/MM/yyyy", { locale: ptBR })} • {paymentMethodLabels[payment.payment_method]}
+                        </p>
+                      </div>
+                      <span className="font-semibold text-red-700">{formatCurrency(payment.amount)}</span>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          </DialogContent>
+        </Dialog>
 
-        <TabsContent value="distributions" className="mt-6">
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-8">
-            <h3 className="text-lg font-semibold text-slate-900 mb-4">Distribuição de Lucros</h3>
-            <p className="text-slate-500">Em desenvolvimento...</p>
-          </div>
-        </TabsContent>
-      </Tabs>
+        {/* Expense Dialog */}
+        <Dialog open={showExpenseDialog} onOpenChange={setShowExpenseDialog}>
+          <DialogContent className="max-w-lg">
+            <DialogHeader>
+              <DialogTitle>
+                {editingExpense ? "Editar gasto mensal" : "Novo gasto mensal"}
+              </DialogTitle>
+            </DialogHeader>
+            <div className="sr-only">Formulário para {editingExpense ? "editar" : "criar"} gasto mensal</div>
+            <MonthlyExpenseForm
+              expense={editingExpense}
+              onSubmit={(data) => {
+                if (editingExpense) {
+                  updateExpenseMutation.mutate({ id: editingExpense.id, data });
+                } else {
+                  createExpenseMutation.mutate(data);
+                }
+              }}
+              onCancel={() => {
+                setShowExpenseDialog(false);
+                setEditingExpense(null);
+              }}
+              isLoading={createExpenseMutation.isPending || updateExpenseMutation.isPending}
+            />
+          </DialogContent>
+        </Dialog>
+
+        {/* Expense Payment Dialog */}
+        <Dialog open={showExpensePaymentDialog} onOpenChange={setShowExpensePaymentDialog}>
+          <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Registrar pagamentos de gastos</DialogTitle>
+            </DialogHeader>
+            <div className="sr-only">Formulário para registrar pagamentos de gastos mensais</div>
+            <ExpensePaymentForm
+              onSubmit={handleSubmitExpensePayment}
+              onCancel={() => {
+                setShowExpensePaymentDialog(false);
+              }}
+              isLoading={false}
+            />
+          </DialogContent>
+        </Dialog>
+
+        {/* Delete Payment Confirmation */}
+        <AlertDialog open={!!deletingPayment} onOpenChange={() => setDeletingPayment(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
+              <AlertDialogDescription>
+                Tem certeza que deseja excluir este registro? Esta ação não pode ser desfeita.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => deletingPayment && deletePaymentMutation.mutate(deletingPayment.id)}
+                className="bg-red-600 hover:bg-red-700"
+              >
+                Excluir
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        {/* Delete Expense Confirmation */}
+        <AlertDialog open={!!deletingExpense} onOpenChange={() => setDeletingExpense(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
+              <AlertDialogDescription>
+                Tem certeza que deseja excluir este gasto mensal? Esta ação não pode ser desfeita.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => deletingExpense && deleteExpenseMutation.mutate(deletingExpense.id)}
+                className="bg-red-600 hover:bg-red-700"
+              >
+                Excluir
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        {/* Delete Expense Payment Confirmation */}
+        <AlertDialog open={!!deletingExpensePayment} onOpenChange={() => setDeletingExpensePayment(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
+              <AlertDialogDescription>
+                Tem certeza que deseja excluir este registro de pagamento? Esta ação não pode ser desfeita.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => {
+                  if (deletingExpensePayment) {
+                    base44.entities.MonthlyExpensePayment.delete(deletingExpensePayment.id).then(() => {
+                      queryClient.invalidateQueries({ queryKey: ['expensePayments'] });
+                      setDeletingExpensePayment(null);
+                    });
+                  }
+                }}
+                className="bg-red-600 hover:bg-red-700"
+              >
+                Excluir
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        {/* Delete Distribution Confirmation */}
+        <AlertDialog open={!!deletingDistribution} onOpenChange={() => setDeletingDistribution(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
+              <AlertDialogDescription>
+                Tem certeza que deseja excluir este registro de distribuição? Esta ação não pode ser desfeita.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => deletingDistribution && deleteDistributionMutation.mutate(deletingDistribution.id)}
+                className="bg-red-600 hover:bg-red-700"
+              >
+                Excluir
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
     </div>
   );
 }

@@ -50,14 +50,14 @@
 import ClientDetails from './pages/ClientDetails';
 import Clients from './pages/Clients';
 import Dashboard from './pages/Dashboard';
+import Employees from './pages/Employees';
+import Financial from './pages/Financial';
+import PartnerCompanies from './pages/PartnerCompanies';
+import Partners from './pages/Partners';
 import PendingApproval from './pages/PendingApproval';
 import Professionals from './pages/Professionals';
 import ProjectDetails from './pages/ProjectDetails';
 import Projects from './pages/Projects';
-import PartnerCompanies from './pages/PartnerCompanies';
-import Partners from './pages/Partners';
-import Employees from './pages/Employees';
-import Financial from './pages/Financial';
 import UserManagement from './pages/UserManagement';
 import __Layout from './Layout.jsx';
 
@@ -66,14 +66,14 @@ export const PAGES = {
     "ClientDetails": ClientDetails,
     "Clients": Clients,
     "Dashboard": Dashboard,
+    "Employees": Employees,
+    "Financial": Financial,
+    "PartnerCompanies": PartnerCompanies,
+    "Partners": Partners,
     "PendingApproval": PendingApproval,
     "Professionals": Professionals,
     "ProjectDetails": ProjectDetails,
     "Projects": Projects,
-    "PartnerCompanies": PartnerCompanies,
-    "Partners": Partners,
-    "Employees": Employees,
-    "Financial": Financial,
     "UserManagement": UserManagement,
 }
 

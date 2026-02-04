@@ -1,138 +1,162 @@
-import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { createPageUrl } from './utils';
-import { base44 } from '@/api/base44Client';
+import { Link, useLocation, Navigate } from "react-router-dom";
+import { createPageUrl } from "@/utils";
+import { Button } from "@/components/ui/button";
 import {
   LayoutDashboard,
   Users,
   FolderKanban,
-  HardHat,
   Building2,
-  Users2,
-  Briefcase,
   DollarSign,
-  Settings,
-  LogOut,
+  UserCog,
   Menu,
   X,
-  ChevronRight,
-} from 'lucide-react';
+  LogOut } from
+"lucide-react";
+import { useState, useEffect } from "react";
+import { base44 } from "@/api/base44Client";
+import { cn } from "@/lib/utils";
+
+const navItems = [
+{ name: "Início", icon: LayoutDashboard, page: "Dashboard" },
+{ name: "Clientes", icon: Users, page: "Clients" },
+{ name: "Projetos", icon: FolderKanban, page: "Projects" },
+{ name: "Profissionais", icon: Building2, page: "Professionals" },
+{ name: "Empresas Parceiras", icon: Building2, page: "PartnerCompanies" },
+{ name: "Sócios", icon: Users, page: "Partners" },
+{ name: "Funcionários", icon: Users, page: "Employees" },
+{ name: "Financeiro", icon: DollarSign, page: "Financial" },
+{ name: "Usuários", icon: UserCog, page: "UserManagement" }];
+
 
 export default function Layout({ children, currentPageName }) {
-  const [user, setUser] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const navigate = useNavigate();
+  const [currentUser, setCurrentUser] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const loadUser = async () => {
-      const currentUser = await base44.auth.me();
-      setUser(currentUser);
-
-      // Redirecionar para PendingApproval se não estiver aprovado
-      if (currentUser.access_status === 'pending') {
-        navigate(createPageUrl('PendingApproval'));
-      }
-    };
-
-    loadUser();
-  }, [navigate]);
-
-  // Se acesso_status é pending, não renderizar sidebar
-  if (user?.access_status === 'pending') {
-    return children;
-  }
-
-  const navigation = [
-    { name: 'Dashboard', page: 'Dashboard', icon: LayoutDashboard },
-    { name: 'Clientes', page: 'Clients', icon: Users },
-    { name: 'Projetos', page: 'Projects', icon: FolderKanban },
-    { name: 'Profissionais', page: 'Professionals', icon: HardHat },
-    { name: 'Empresas Parceiras', page: 'PartnerCompanies', icon: Building2 },
-    { name: 'Sócios', page: 'Partners', icon: Users2 },
-    { name: 'Funcionários', page: 'Employees', icon: Briefcase },
-    { name: 'Financeiro', page: 'Financial', icon: DollarSign },
-    ...(user?.role === 'admin' ? [{ name: 'Gestão de Usuários', page: 'UserManagement', icon: Settings }] : []),
-  ];
+    base44.auth.me().
+    then((user) => {
+      setCurrentUser(user);
+      setLoading(false);
+    }).
+    catch(() => setLoading(false));
+  }, []);
 
   const handleLogout = () => {
     base44.auth.logout();
   };
 
+  // Se usuário não está aprovado, redireciona para PendingApproval
+  if (!loading && currentUser && currentUser.approval_status === 'pending' && currentPageName !== 'PendingApproval') {
+    return <Navigate to={createPageUrl('PendingApproval')} replace />;
+  }
+
+  // Se for página de PendingApproval, não mostra layout
+  if (currentPageName === 'PendingApproval') {
+    return children;
+  }
+
   return (
-    <div className="min-h-screen bg-slate-50">
-      {/* Mobile Header */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-white border-b border-slate-200 z-40 flex items-center justify-between px-4">
-        <button onClick={() => setSidebarOpen(true)} className="p-2 rounded-lg hover:bg-slate-100">
-          <Menu className="w-6 h-6 text-slate-700" />
-        </button>
-        <img
-          src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/697a78bf7c5bf12f7c176bb8/2f14534be_BIND.png"
-          alt="Bind"
-          className="h-8"
-        />
-        <div className="w-10" />
-      </div>
+    <div className="min-h-screen bg-slate-50 flex">
+      {/* Sidebar Desktop */}
+      <aside className="hidden lg:flex lg:flex-col lg:w-64 bg-white border-r border-slate-200">
+        <div className="flex-1 flex flex-col overflow-y-auto">
+          {/* Logo */}
+          <Link to={createPageUrl("Dashboard")} className="bg-[#f2f2f2] p-6 flex items-center justify-center border-b border-slate-200">
+            <img src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/697a78bf7c5bf12f7c176bb8/2f14534be_BIND.png" alt="Bind Logo" className="h-48 w-auto" />
+          </Link>
 
-      {sidebarOpen && <div className="lg:hidden fixed inset-0 bg-black/50 z-40" onClick={() => setSidebarOpen(false)} />}
+          {/* Navigation */}
+          <nav className="bg-[#dedede] text-zinc-950 px-4 py-6 flex-1 space-y-1">
+            {navItems.map((item) =>
+            <Link key={item.page} to={createPageUrl(item.page)}>
+                <Button
+                variant="ghost"
+                className={cn(
+                  "w-full justify-start gap-3 text-slate-600 hover:text-slate-900 hover:bg-slate-100",
+                  currentPageName === item.page && "bg-slate-100 text-slate-900"
+                )}>
 
-      {/* Sidebar */}
-      <aside
-        className={`
-        fixed top-0 left-0 h-full w-64 bg-white border-r border-slate-200 z-50
-        transform transition-transform duration-300 ease-out
-        lg:translate-x-0
-        ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
-      `}
-      >
-        <div className="p-6 border-b border-slate-100">
-          <div className="flex items-center justify-between">
-            <img
-              src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/697a78bf7c5bf12f7c176bb8/2f14534be_BIND.png"
-              alt="Bind"
-              className="h-8"
-            />
-            <button onClick={() => setSidebarOpen(false)} className="lg:hidden p-1 rounded hover:bg-slate-100">
-              <X className="w-5 h-5 text-slate-500" />
-            </button>
+                  <item.icon className="w-5 h-5" />
+                  {item.name}
+                </Button>
+              </Link>
+            )}
+          </nav>
+
+          {/* Logout */}
+          <div className="p-4 border-t border-slate-200">
+            <Button
+              variant="ghost"
+              className="w-full justify-start gap-3 text-slate-600 hover:text-slate-900"
+              onClick={handleLogout}>
+
+              <LogOut className="w-5 h-5" />
+              Sair
+            </Button>
           </div>
-        </div>
-
-        <nav className="p-4 space-y-1">
-          {navigation.map((item) => {
-            const isActive = currentPageName === item.page;
-            return (
-              <a
-                key={item.page}
-                href={createPageUrl(item.page)}
-                onClick={() => setSidebarOpen(false)}
-                className={`
-                  flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200
-                  ${isActive ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}
-                `}
-              >
-                <item.icon className={`w-5 h-5 ${isActive ? 'text-blue-600' : 'text-slate-400'}`} />
-                <span className="font-medium">{item.name}</span>
-                {isActive && <ChevronRight className="w-4 h-4 ml-auto text-blue-400" />}
-              </a>
-            );
-          })}
-        </nav>
-
-        <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-slate-100">
-          <button
-            onClick={handleLogout}
-            className="flex items-center gap-3 px-4 py-3 w-full rounded-xl text-slate-600 hover:bg-red-50 hover:text-red-600 transition-all duration-200"
-          >
-            <LogOut className="w-5 h-5" />
-            <span className="font-medium">Sair</span>
-          </button>
         </div>
       </aside>
 
+      {/* Mobile Sidebar */}
+      {sidebarOpen &&
+      <div className="lg:hidden fixed inset-0 z-50 bg-slate-900/50" onClick={() => setSidebarOpen(false)}>
+          <aside className="fixed inset-y-0 left-0 w-64 bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between p-6 border-b border-slate-200">
+              <Link to={createPageUrl("Dashboard")} className="flex items-center justify-center">
+                <img src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/697a78bf7c5bf12f7c176bb8/2f14534be_BIND.png" alt="Bind Logo" className="h-48 w-auto" />
+              </Link>
+              <Button variant="ghost" size="icon" onClick={() => setSidebarOpen(false)}>
+                <X className="w-5 h-5" />
+              </Button>
+            </div>
+
+            <nav className="px-4 py-6 space-y-1">
+              {navItems.map((item) =>
+            <Link key={item.page} to={createPageUrl(item.page)} onClick={() => setSidebarOpen(false)}>
+                  <Button
+                variant="ghost"
+                className={cn(
+                  "w-full justify-start gap-3 text-slate-600 hover:text-slate-900 hover:bg-slate-100",
+                  currentPageName === item.page && "bg-slate-100 text-slate-900"
+                )}>
+
+                    <item.icon className="w-5 h-5" />
+                    {item.name}
+                  </Button>
+                </Link>
+            )}
+            </nav>
+
+            <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-slate-200">
+              <Button
+              variant="ghost"
+              className="w-full justify-start gap-3 text-slate-600 hover:text-slate-900"
+              onClick={handleLogout}>
+
+                <LogOut className="w-5 h-5" />
+                Sair
+              </Button>
+            </div>
+          </aside>
+        </div>
+      }
+
       {/* Main Content */}
-      <main className="lg:pl-64 pt-16 lg:pt-0 min-h-screen">
-        <div className="p-6 lg:p-8">{children}</div>
-      </main>
-    </div>
-  );
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Mobile Header */}
+        <header className="lg:hidden bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between sticky top-0 z-40">
+          <Button variant="ghost" size="icon" onClick={() => setSidebarOpen(true)}>
+            <Menu className="w-5 h-5" />
+          </Button>
+          <span className="font-semibold text-slate-900">Gestão de Projetos</span>
+          <div className="w-9" />
+        </header>
+
+        <main className="flex-1">
+          {children}
+        </main>
+      </div>
+    </div>);
+
 }

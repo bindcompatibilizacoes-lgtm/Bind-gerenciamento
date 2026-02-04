@@ -1,9 +1,16 @@
-import React, { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
+import { useState } from "react";
+import { base44 } from "@/api/base44Client";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Plus, Search, Pencil, Trash2 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { createPageUrl } from "@/utils";
+import ProjectForm from "@/components/forms/ProjectForm";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,219 +20,383 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import { Plus, Search, Trash2, Pencil, Eye } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { createPageUrl } from '../utils';
-import ProjectForm from '../components/forms/ProjectForm';
+} from "@/components/ui/alert-dialog";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+
+const disciplineLabels = {
+  architecture: "Arquitetura",
+  structural: "Estrutural",
+  hydrosanitary: "Hidrossanitário",
+  electrical: "Elétrico",
+  survey: "Sondagem",
+  topography: "Topografia"
+};
+
+const statusLabels = {
+  pending: "Pendente",
+  in_progress: "Em andamento",
+  review: "Em revisão",
+  completed: "Concluído",
+  cancelled: "Cancelado"
+};
+
+const statusColors = {
+  pending: "bg-yellow-100 text-yellow-700",
+  in_progress: "bg-blue-100 text-blue-700",
+  review: "bg-purple-100 text-purple-700",
+  completed: "bg-green-100 text-green-700",
+  cancelled: "bg-red-100 text-red-700"
+};
 
 export default function Projects() {
-  const [search, setSearch] = useState('');
-  const [formOpen, setFormOpen] = useState(false);
+  const [showForm, setShowForm] = useState(false);
   const [editingProject, setEditingProject] = useState(null);
-  const [deleteProject, setDeleteProject] = useState(null);
-  const navigate = useNavigate();
+  const [deletingProject, setDeletingProject] = useState(null);
+  const [search, setSearch] = useState("");
+  const [disciplineFilter, setDisciplineFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
   const queryClient = useQueryClient();
-
-  const { data: projects = [], isLoading: loadingProjects } = useQuery({
-    queryKey: ['projects'],
-    queryFn: () => base44.entities.Project.list('-created_date'),
-  });
 
   const { data: clients = [] } = useQuery({
     queryKey: ['clients'],
-    queryFn: () => base44.entities.Client.list(),
+    queryFn: () => base44.entities.Client.list()
+  });
+
+  const { data: projects = [] } = useQuery({
+    queryKey: ['projects'],
+    queryFn: () => base44.entities.Project.list('-created_date')
+  });
+
+  const { data: professionals = [] } = useQuery({
+    queryKey: ['professionals'],
+    queryFn: () => base44.entities.Professional.list()
+  });
+
+  const { data: partnerCompanies = [] } = useQuery({
+    queryKey: ['partnerCompanies'],
+    queryFn: () => base44.entities.PartnerCompany.list()
   });
 
   const createMutation = useMutation({
     mutationFn: (data) => base44.entities.Project.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['projects'] });
-      setFormOpen(false);
-    },
+      setShowForm(false);
+    }
   });
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }) => base44.entities.Project.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['projects'] });
-      setFormOpen(false);
       setEditingProject(null);
-    },
+    }
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id) => base44.entities.Project.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['projects'] });
-      setDeleteProject(null);
-    },
+      setDeletingProject(null);
+    }
   });
 
-  const handleSubmit = (data) => {
-    if (editingProject) {
-      updateMutation.mutate({ id: editingProject.id, data });
-    } else {
-      createMutation.mutate(data);
-    }
-  };
-
   const getClientName = (clientId) => {
-    return clients.find((c) => c.id === clientId)?.name || 'Cliente desconhecido';
+    const client = clients.find(c => c.id === clientId);
+    return client?.name || "—";
   };
 
-  const filteredProjects = projects.filter((p) =>
-    p.name?.toLowerCase().includes(search.toLowerCase()) ||
-    getClientName(p.client_id).toLowerCase().includes(search.toLowerCase())
-  );
+  const getProfessionalName = (professionalId) => {
+    const professional = professionals.find(p => p.id === professionalId);
+    return professional?.name || "—";
+  };
+
+  const filteredProjects = projects.filter(project => {
+    const matchesSearch = project.name?.toLowerCase().includes(search.toLowerCase()) ||
+      getClientName(project.client_id).toLowerCase().includes(search.toLowerCase());
+    const matchesDiscipline = disciplineFilter === "all" || 
+      project.discipline_professionals?.some(dp => dp.discipline === disciplineFilter);
+    const matchesStatus = statusFilter === "all" || project.status === statusFilter;
+    return matchesSearch && matchesDiscipline && matchesStatus;
+  });
 
   const formatCurrency = (value) => {
-    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value || 0);
+    return value ? `R$ ${value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : "—";
   };
 
-  if (loadingProjects) {
-    return (
-      <div className="space-y-6">
-        <Skeleton className="h-8 w-32" />
-        <div className="space-y-3">
-          {[...Array(5)].map((_, i) => (
-            <Skeleton key={i} className="h-16 rounded-lg" />
-          ))}
-        </div>
-      </div>
-    );
-  }
+  const formatDate = (date) => {
+    return date ? format(new Date(date), "dd/MM/yyyy") : "—";
+  };
+
+  const calculateBalance = (project) => {
+    const projectValue = project.project_value || 0;
+    const professionalCost = project.professional_cost || 0;
+    return projectValue - professionalCost;
+  };
+
+  const calculatePendingToProfessional = (project) => {
+    const cost = project.professional_cost || 0;
+    const paid = project.paid_to_professional || 0;
+    return cost - paid;
+  };
+
+  const calculatePendingFromClient = (project) => {
+    const value = project.project_value || 0;
+    const received = project.received_from_client || 0;
+    return value - received;
+  };
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-start gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Projetos</h1>
-          <p className="text-slate-500 mt-1">{projects.length} projeto{projects.length !== 1 ? 's' : ''}</p>
+    <div className="min-h-screen bg-slate-50">
+      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+          <div>
+            <h1 className="text-2xl font-semibold text-slate-900">Projetos</h1>
+            <p className="text-slate-500 mt-1">{projects.length} projetos no total</p>
+          </div>
+          <Button onClick={() => setShowForm(true)} className="gap-2">
+            <Plus className="w-4 h-4" />
+            Novo projeto
+          </Button>
         </div>
-        <Button onClick={() => { setEditingProject(null); setFormOpen(true); }}>
-          <Plus className="w-4 h-4 mr-2" />
-          Novo Projeto
-        </Button>
-      </div>
 
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-        <Input
-          placeholder="Buscar projetos..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="pl-10"
-        />
-      </div>
+        {/* Filters */}
+        <div className="flex flex-col lg:flex-row gap-4 mb-6">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+            <Input
+              placeholder="Buscar projetos..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-10 bg-white"
+            />
+          </div>
+          <div className="flex gap-3">
+            <Select value={disciplineFilter} onValueChange={setDisciplineFilter}>
+              <SelectTrigger className="w-40 bg-white">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todas disciplinas</SelectItem>
+                <SelectItem value="architecture">Arquitetura</SelectItem>
+                <SelectItem value="structural">Estrutural</SelectItem>
+                <SelectItem value="hydrosanitary">Hidrossanitário</SelectItem>
+                <SelectItem value="electrical">Elétrico</SelectItem>
+                <SelectItem value="survey">Sondagem</SelectItem>
+                <SelectItem value="topography">Topografia</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="w-40 bg-white">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos status</SelectItem>
+                <SelectItem value="pending">Pendente</SelectItem>
+                <SelectItem value="in_progress">Em andamento</SelectItem>
+                <SelectItem value="review">Em revisão</SelectItem>
+                <SelectItem value="completed">Concluído</SelectItem>
+                <SelectItem value="cancelled">Cancelado</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-slate-50 border-b border-slate-200">
-              <tr>
-                <th className="px-6 py-3 text-left font-semibold text-slate-900">Nome</th>
-                <th className="px-6 py-3 text-left font-semibold text-slate-900">Cliente</th>
-                <th className="px-6 py-3 text-left font-semibold text-slate-900">Status</th>
-                <th className="px-6 py-3 text-right font-semibold text-slate-900">Valor</th>
-                <th className="px-6 py-3 text-right font-semibold text-slate-900">Recebido</th>
-                <th className="px-6 py-3 text-right font-semibold text-slate-900">Custo Prof.</th>
-                <th className="px-6 py-3 text-right font-semibold text-slate-900">Ações</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200">
-              {filteredProjects.length === 0 ? (
-                <tr>
-                  <td colSpan="7" className="px-6 py-8 text-center text-slate-500">
-                    Nenhum projeto encontrado
-                  </td>
-                </tr>
-              ) : (
-                filteredProjects.map((project) => (
-                  <tr key={project.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="px-6 py-4 font-medium text-slate-900">{project.name}</td>
-                    <td className="px-6 py-4 text-slate-600">{getClientName(project.client_id)}</td>
-                    <td className="px-6 py-4">
-                      <span
-                        className={`px-2 py-1 rounded text-xs font-medium ${
-                          project.status === 'completed'
-                            ? 'bg-green-100 text-green-700'
-                            : project.status === 'in_progress'
-                            ? 'bg-blue-100 text-blue-700'
-                            : project.status === 'cancelled'
-                            ? 'bg-red-100 text-red-700'
-                            : 'bg-slate-100 text-slate-700'
-                        }`}
-                      >
-                        {project.status}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-right text-slate-900 font-medium">
-                      {formatCurrency(project.project_value)}
-                    </td>
-                    <td className="px-6 py-4 text-right text-slate-600">
-                      {formatCurrency(project.received_from_client)}
-                    </td>
-                    <td className="px-6 py-4 text-right text-slate-600">
-                      {formatCurrency(project.professional_cost)}
-                    </td>
-                    <td className="px-6 py-4 text-right space-x-2">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => navigate(createPageUrl(`ProjectDetails?id=${project.id}`))}
-                      >
-                        <Eye className="w-4 h-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                          setEditingProject(project);
-                          setFormOpen(true);
-                        }}
-                      >
-                        <Pencil className="w-4 h-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setDeleteProject(project)}
-                        className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+        {/* Table */}
+        <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-slate-50">
+                  <TableHead className="font-semibold">Projeto</TableHead>
+                  <TableHead className="font-semibold">Cliente</TableHead>
+                  <TableHead className="font-semibold">Disciplina</TableHead>
+                  <TableHead className="font-semibold">Profissional</TableHead>
+                  <TableHead className="font-semibold">Status</TableHead>
+                  <TableHead className="font-semibold text-right">Valor</TableHead>
+                  <TableHead className="font-semibold text-right">Custo Prof.</TableHead>
+                  <TableHead className="font-semibold text-right">Margem</TableHead>
+                  <TableHead className="font-semibold text-right">Pago Prof.</TableHead>
+                  <TableHead className="font-semibold text-right">A Pagar Prof.</TableHead>
+                  <TableHead className="font-semibold text-right">Recebido</TableHead>
+                  <TableHead className="font-semibold text-right">A Receber</TableHead>
+                  <TableHead className="font-semibold">Prazo</TableHead>
+                  <TableHead className="font-semibold text-center">Ações</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredProjects.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={14} className="text-center py-8 text-slate-500">
+                      Nenhum projeto encontrado
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  filteredProjects.map((project) => (
+                    <TableRow key={project.id} className="hover:bg-slate-50">
+                      <TableCell className="font-medium">
+                        <Link 
+                          to={createPageUrl("ProjectDetails") + `?id=${project.id}`}
+                          className="text-blue-600 hover:text-blue-800 hover:underline"
+                        >
+                          {project.name}
+                        </Link>
+                      </TableCell>
+                      <TableCell>{getClientName(project.client_id)}</TableCell>
+                      <TableCell>
+                        <div className="flex flex-wrap gap-1">
+                          {project.discipline_professionals?.map((dp, idx) => (
+                            <span key={idx} className="text-xs px-2 py-1 rounded-md bg-slate-100 text-slate-700">
+                              {disciplineLabels[dp.discipline]}
+                            </span>
+                          )) || "—"}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-sm">
+                        <div className="space-y-1">
+                          {project.discipline_professionals?.map((dp, idx) => (
+                            <div key={idx} className="text-xs">
+                              <span className="font-medium">{disciplineLabels[dp.discipline]}:</span>{" "}
+                              {getProfessionalName(dp.professional_id)}
+                            </div>
+                          )) || "—"}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={`${statusColors[project.status]} border-0 text-xs`}>
+                          {statusLabels[project.status]}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right font-medium">
+                        {formatCurrency(project.project_value)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {formatCurrency(project.professional_cost)}
+                      </TableCell>
+                      <TableCell className="text-right font-medium text-green-700">
+                        {formatCurrency(calculateBalance(project))}
+                      </TableCell>
+                      <TableCell className="text-right text-blue-600">
+                        {formatCurrency(project.paid_to_professional)}
+                      </TableCell>
+                      <TableCell className="text-right font-medium text-red-600">
+                        {formatCurrency(calculatePendingToProfessional(project))}
+                      </TableCell>
+                      <TableCell className="text-right text-green-600">
+                        {formatCurrency(project.received_from_client)}
+                      </TableCell>
+                      <TableCell className="text-right font-medium text-orange-600">
+                        {formatCurrency(calculatePendingFromClient(project))}
+                      </TableCell>
+                      <TableCell className="text-sm">{formatDate(project.deadline)}</TableCell>
+                      <TableCell>
+                        <div className="flex items-center justify-center gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8"
+                            onClick={() => setEditingProject(project)}
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+                            onClick={() => setDeletingProject(project)}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </div>
+
+        {/* Summary */}
+        <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="bg-white rounded-lg border border-slate-200 p-4">
+            <p className="text-sm text-slate-500">Total em projetos</p>
+            <p className="text-xl font-semibold text-slate-900">
+              {formatCurrency(projects.reduce((sum, p) => sum + (p.project_value || 0), 0))}
+            </p>
+          </div>
+          <div className="bg-white rounded-lg border border-slate-200 p-4">
+            <p className="text-sm text-slate-500">Total custos</p>
+            <p className="text-xl font-semibold text-slate-900">
+              {formatCurrency(projects.reduce((sum, p) => sum + (p.professional_cost || 0), 0))}
+            </p>
+          </div>
+          <div className="bg-white rounded-lg border border-slate-200 p-4">
+            <p className="text-sm text-slate-500">A pagar profissionais</p>
+            <p className="text-xl font-semibold text-red-600">
+              {formatCurrency(projects.reduce((sum, p) => sum + calculatePendingToProfessional(p), 0))}
+            </p>
+          </div>
+          <div className="bg-white rounded-lg border border-slate-200 p-4">
+            <p className="text-sm text-slate-500">A receber clientes</p>
+            <p className="text-xl font-semibold text-orange-600">
+              {formatCurrency(projects.reduce((sum, p) => sum + calculatePendingFromClient(p), 0))}
+            </p>
+          </div>
         </div>
       </div>
 
-      <ProjectForm
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        project={editingProject}
-        onSubmit={handleSubmit}
-        isSubmitting={createMutation.isPending || updateMutation.isPending}
-        clients={clients}
-      />
+      {/* Create Dialog */}
+      <Dialog open={showForm} onOpenChange={setShowForm}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Novo projeto</DialogTitle>
+          </DialogHeader>
+          <ProjectForm
+            clients={clients}
+            professionals={professionals}
+            partnerCompanies={partnerCompanies}
+            onSubmit={(data) => createMutation.mutate(data)}
+            onCancel={() => setShowForm(false)}
+            isLoading={createMutation.isPending}
+          />
+        </DialogContent>
+      </Dialog>
 
-      <AlertDialog open={!!deleteProject} onOpenChange={() => setDeleteProject(null)}>
+      {/* Edit Dialog */}
+      <Dialog open={!!editingProject} onOpenChange={() => setEditingProject(null)}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Editar projeto</DialogTitle>
+          </DialogHeader>
+          <ProjectForm
+            project={editingProject}
+            clients={clients}
+            professionals={professionals}
+            partnerCompanies={partnerCompanies}
+            onSubmit={(data) => updateMutation.mutate({ id: editingProject.id, data })}
+            onCancel={() => setEditingProject(null)}
+            isLoading={updateMutation.isPending}
+          />
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation */}
+      <AlertDialog open={!!deletingProject} onOpenChange={() => setDeletingProject(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Excluir projeto?</AlertDialogTitle>
+            <AlertDialogTitle>Excluir projeto</AlertDialogTitle>
             <AlertDialogDescription>
-              Tem certeza que deseja excluir "{deleteProject?.name}"? Esta ação não pode ser desfeita.
+              Tem certeza que deseja excluir o projeto "{deletingProject?.name}"? Esta ação não pode ser desfeita.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => deleteMutation.mutate(deleteProject.id)}
               className="bg-red-600 hover:bg-red-700"
+              onClick={() => deleteMutation.mutate(deletingProject.id)}
             >
               Excluir
             </AlertDialogAction>

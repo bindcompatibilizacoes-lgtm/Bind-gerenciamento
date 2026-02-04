@@ -1,139 +1,264 @@
-import React from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Button } from '@/components/ui/button';
-import { useNavigate } from 'react-router-dom';
-import { createPageUrl } from '../utils';
-import { ArrowLeft, Mail, Phone, MapPin, Calendar } from 'lucide-react';
+import { useState } from "react";
+import { base44 } from "@/api/base44Client";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { 
+  ArrowLeft, 
+  Plus,
+  Mail,
+  Phone,
+  MapPin,
+  Layers,
+  Pencil
+} from "lucide-react";
+import { Link } from "react-router-dom";
+import { createPageUrl } from "@/utils";
+import ClientForm from "@/components/forms/ClientForm";
+import ProjectForm from "@/components/forms/ProjectForm";
+import ProjectCard from "@/components/dashboard/ProjectCard";
 
 export default function ClientDetails() {
-  const navigate = useNavigate();
-  const params = new URLSearchParams(window.location.search);
-  const clientId = params.get('id');
+  const urlParams = new URLSearchParams(window.location.search);
+  const clientId = urlParams.get("id");
+  const queryClient = useQueryClient();
 
-  const { data: client, isLoading: loadingClient } = useQuery({
+  const [showEditForm, setShowEditForm] = useState(false);
+  const [showProjectForm, setShowProjectForm] = useState(false);
+
+  const { data: client, isLoading } = useQuery({
     queryKey: ['client', clientId],
-    queryFn: () => base44.entities.Client.filter({ id: clientId }),
-    enabled: !!clientId,
-    select: (data) => data?.[0],
+    queryFn: () => base44.entities.Client.filter({ id: clientId }).then(res => res[0]),
+    enabled: !!clientId
   });
 
-  const { data: projects = [], isLoading: loadingProjects } = useQuery({
-    queryKey: ['projects', clientId],
-    queryFn: () => base44.entities.Project.filter({ client_id: clientId }),
-    enabled: !!clientId,
+  const { data: clients = [] } = useQuery({
+    queryKey: ['clients'],
+    queryFn: () => base44.entities.Client.list()
   });
 
-  const isLoading = loadingClient || loadingProjects;
+  const { data: projects = [] } = useQuery({
+    queryKey: ['projects'],
+    queryFn: () => base44.entities.Project.list('-created_date')
+  });
+
+  const { data: professionals = [] } = useQuery({
+    queryKey: ['professionals'],
+    queryFn: () => base44.entities.Professional.list()
+  });
+
+  const updateClientMutation = useMutation({
+    mutationFn: (data) => base44.entities.Client.update(clientId, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['client', clientId] });
+      queryClient.invalidateQueries({ queryKey: ['clients'] });
+      setShowEditForm(false);
+    }
+  });
+
+  const createProjectMutation = useMutation({
+    mutationFn: (data) => base44.entities.Project.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['projects'] });
+      setShowProjectForm(false);
+    }
+  });
+
+  const clientProjects = projects.filter(p => p.client_id === clientId);
+  
+  const getProfessionalName = (professionalId) => {
+    const professional = professionals.find(p => p.id === professionalId);
+    return professional?.name || "";
+  };
+
+  const totalValue = clientProjects.reduce((sum, p) => sum + (p.value || 0), 0);
 
   if (isLoading) {
-    return <Skeleton className="h-screen w-full" />;
-  }
-
-  if (!client) {
     return (
-      <div className="text-center py-16">
-        <p className="text-slate-500">Cliente não encontrado</p>
-        <Button onClick={() => navigate(createPageUrl('Clients'))} className="mt-4">
-          Voltar para Clientes
-        </Button>
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
       </div>
     );
   }
 
-  const totalProjectValue = projects.reduce((sum, p) => sum + (p.project_value || 0), 0);
-
-  const formatCurrency = (value) => {
-    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
-  };
+  if (!client) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+        <Card className="p-8 text-center border-0 shadow-sm">
+          <h2 className="text-xl font-semibold text-slate-900 mb-2">Cliente não encontrado</h2>
+          <p className="text-slate-500 mb-4">O cliente que você está procurando não existe.</p>
+          <Link to={createPageUrl("Clients")}>
+            <Button>Voltar para clientes</Button>
+          </Link>
+        </Card>
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-6">
-      <Button variant="ghost" onClick={() => navigate(createPageUrl('Clients'))}>
-        <ArrowLeft className="w-4 h-4 mr-2" />
-        Voltar
-      </Button>
+    <div className="min-h-screen bg-slate-50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Back Button */}
+        <Link to={createPageUrl("Clients")} className="inline-flex items-center gap-2 text-slate-600 hover:text-slate-900 mb-6 transition-colors">
+          <ArrowLeft className="w-4 h-4" />
+          Voltar para clientes
+        </Link>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-8">
-        <h1 className="text-3xl font-bold text-slate-900 mb-6">{client.name}</h1>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-          {client.email && (
-            <div className="flex items-start gap-3">
-              <Mail className="w-5 h-5 text-slate-400 mt-1" />
+        {/* Client Header */}
+        <Card className="p-6 border-0 shadow-sm mb-8">
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white font-bold text-2xl">
+                {client.name?.charAt(0).toUpperCase()}
+              </div>
               <div>
-                <p className="text-sm text-slate-500">Email</p>
-                <p className="text-slate-900">{client.email}</p>
+                <h1 className="text-2xl font-semibold text-slate-900">{client.name}</h1>
+                <p className="text-slate-500">{clientProjects.length} projetos • R$ {totalValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} total</p>
               </div>
             </div>
-          )}
-          {client.phone && (
-            <div className="flex items-start gap-3">
-              <Phone className="w-5 h-5 text-slate-400 mt-1" />
-              <div>
-                <p className="text-sm text-slate-500">Telefone</p>
-                <p className="text-slate-900">{client.phone}</p>
-              </div>
-            </div>
-          )}
-          {client.address && (
-            <div className="flex items-start gap-3">
-              <MapPin className="w-5 h-5 text-slate-400 mt-1" />
-              <div>
-                <p className="text-sm text-slate-500">Endereço</p>
-                <p className="text-slate-900">{client.address}</p>
-              </div>
-            </div>
-          )}
-          {client.construction_address && (
-            <div className="flex items-start gap-3">
-              <MapPin className="w-5 h-5 text-slate-400 mt-1" />
-              <div>
-                <p className="text-sm text-slate-500">Endereço da Obra</p>
-                <p className="text-slate-900">{client.construction_address}</p>
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="border-t border-slate-200 pt-6">
-          <h2 className="text-lg font-semibold text-slate-900 mb-4">Projetos ({projects.length})</h2>
-
-          {projects.length === 0 ? (
-            <p className="text-slate-500">Nenhum projeto vinculado</p>
-          ) : (
-            <div className="space-y-3">
-              {projects.map((project) => (
-                <div key={project.id} className="bg-slate-50 rounded-lg p-4 flex justify-between items-start">
-                  <div>
-                    <p className="font-medium text-slate-900">{project.name}</p>
-                    <p className="text-sm text-slate-500 mt-1">
-                      Valor: {formatCurrency(project.project_value || 0)}
-                    </p>
-                  </div>
-                  <span
-                    className={`px-3 py-1 rounded-full text-xs font-medium ${
-                      project.status === 'completed'
-                        ? 'bg-green-100 text-green-700'
-                        : project.status === 'in_progress'
-                        ? 'bg-blue-100 text-blue-700'
-                        : 'bg-slate-200 text-slate-700'
-                    }`}
-                  >
-                    {project.status}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <div className="mt-6 pt-6 border-t border-slate-200">
-            <p className="text-sm text-slate-500">Total em Projetos</p>
-            <p className="text-2xl font-bold text-slate-900">{formatCurrency(totalProjectValue)}</p>
+            <Button variant="outline" onClick={() => setShowEditForm(true)} className="gap-2">
+              <Pencil className="w-4 h-4" />
+              Editar
+            </Button>
           </div>
+
+          <div className="mt-6 pt-6 border-t border-slate-100 space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {client.email && (
+                <div className="flex items-start gap-2 text-slate-600">
+                  <Mail className="w-4 h-4 text-slate-400 mt-1" />
+                  <div>
+                    <p className="text-xs text-slate-500">Email</p>
+                    <p>{client.email}</p>
+                  </div>
+                </div>
+              )}
+              {client.phone && (
+                <div className="flex items-start gap-2 text-slate-600">
+                  <Phone className="w-4 h-4 text-slate-400 mt-1" />
+                  <div>
+                    <p className="text-xs text-slate-500">Telefone</p>
+                    <p>{client.phone}</p>
+                  </div>
+                </div>
+              )}
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {client.address && (
+                <div className="flex items-start gap-2 text-slate-600">
+                  <MapPin className="w-4 h-4 text-slate-400 mt-1" />
+                  <div>
+                    <p className="text-xs text-slate-500">Endereço atual</p>
+                    <p>{client.address}</p>
+                  </div>
+                </div>
+              )}
+              {client.construction_address && (
+                <div className="flex items-start gap-2 text-slate-600">
+                  <MapPin className="w-4 h-4 text-slate-400 mt-1" />
+                  <div>
+                    <p className="text-xs text-slate-500">Endereço de obra</p>
+                    <p>{client.construction_address}</p>
+                  </div>
+                </div>
+              )}
+            </div>
+            {client.cpf && (
+              <div className="flex items-start gap-2 text-slate-600">
+                <div className="w-4 h-4 mt-1" />
+                <div>
+                  <p className="text-xs text-slate-500">CPF</p>
+                  <p>{client.cpf}</p>
+                </div>
+              </div>
+            )}
+            {client.payment_due_day && (
+              <div className="flex items-start gap-2 text-slate-600">
+                <div className="w-4 h-4 mt-1" />
+                <div>
+                  <p className="text-xs text-slate-500">Melhor dia para vencimento</p>
+                  <p>Dia {client.payment_due_day}</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {client.notes && (
+            <div className="mt-4 pt-4 border-t border-slate-100">
+              <p className="text-sm text-slate-500">Observações</p>
+              <p className="text-slate-700 mt-1">{client.notes}</p>
+            </div>
+          )}
+        </Card>
+
+        {/* Projects Section */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+          <h2 className="text-xl font-semibold text-slate-900">Projetos do cliente</h2>
+          <Button onClick={() => setShowProjectForm(true)} className="gap-2">
+            <Plus className="w-4 h-4" />
+            Novo projeto
+          </Button>
         </div>
+
+        {clientProjects.length === 0 ? (
+          <Card className="p-12 border-0 shadow-sm text-center">
+            <div className="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto mb-4">
+              <Layers className="w-8 h-8 text-slate-400" />
+            </div>
+            <h3 className="font-semibold text-slate-900 mb-2">Nenhum projeto</h3>
+            <p className="text-slate-500 mb-6">Este cliente ainda não possui projetos cadastrados</p>
+            <Button onClick={() => setShowProjectForm(true)} className="gap-2">
+              <Plus className="w-4 h-4" />
+              Criar projeto
+            </Button>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {clientProjects.map((project) => (
+              <Link key={project.id} to={createPageUrl("ProjectDetails") + `?id=${project.id}`}>
+                <ProjectCard
+                  project={project}
+                  clientName={client.name}
+                  professionalName={getProfessionalName(project.professional_id)}
+                />
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
+
+      {/* Edit Client Dialog */}
+      <Dialog open={showEditForm} onOpenChange={setShowEditForm}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Editar cliente</DialogTitle>
+          </DialogHeader>
+          <ClientForm
+            client={client}
+            onSubmit={(data) => updateClientMutation.mutate(data)}
+            onCancel={() => setShowEditForm(false)}
+            isLoading={updateClientMutation.isPending}
+          />
+        </DialogContent>
+      </Dialog>
+
+      {/* New Project Dialog */}
+      <Dialog open={showProjectForm} onOpenChange={setShowProjectForm}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Novo projeto</DialogTitle>
+          </DialogHeader>
+          <ProjectForm
+            project={{ client_id: clientId }}
+            clients={clients}
+            professionals={professionals}
+            onSubmit={(data) => createProjectMutation.mutate(data)}
+            onCancel={() => setShowProjectForm(false)}
+            isLoading={createProjectMutation.isPending}
+          />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
