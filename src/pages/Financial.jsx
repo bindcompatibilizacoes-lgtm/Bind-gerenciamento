@@ -1,7 +1,93 @@
 import React, { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Plus, ArrowDownCircle, ArrowUpCircle, Trash2, Pencil } from 'lucide-react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
+import PaymentForm from '../components/forms/PaymentForm';
 
 export default function Financial() {
+  const [showPaymentDialog, setShowPaymentDialog] = useState(false);
+  const [editingPayment, setEditingPayment] = useState(null);
+  const [deletePayment, setDeletePayment] = useState(null);
+  const queryClient = useQueryClient();
+
+  const { data: payments = [] } = useQuery({
+    queryKey: ['payments'],
+    queryFn: () => base44.entities.Payment.list('-payment_date'),
+  });
+
+  const { data: projects = [] } = useQuery({
+    queryKey: ['projects'],
+    queryFn: () => base44.entities.Project.list(),
+  });
+
+  const { data: clients = [] } = useQuery({
+    queryKey: ['clients'],
+    queryFn: () => base44.entities.Client.list(),
+  });
+
+  const { data: professionals = [] } = useQuery({
+    queryKey: ['professionals'],
+    queryFn: () => base44.entities.Professional.list(),
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (data) => {
+      const payment = await base44.entities.Payment.create(data);
+      
+      // Atualizar projeto
+      const project = projects.find(p => p.id === data.project_id);
+      if (project) {
+        if (data.type === 'received_from_client') {
+          await base44.entities.Project.update(data.project_id, {
+            received_from_client: (project.received_from_client || 0) + data.amount,
+          });
+        } else if (data.type === 'paid_to_professional') {
+          await base44.entities.Project.update(data.project_id, {
+            paid_to_professional: (project.paid_to_professional || 0) + data.amount,
+          });
+        }
+      }
+      
+      return payment;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['payments'] });
+      queryClient.invalidateQueries({ queryKey: ['projects'] });
+      setShowPaymentDialog(false);
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id) => base44.entities.Payment.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['payments'] });
+      setDeletePayment(null);
+    },
+  });
+
+  const formatCurrency = (value) => {
+    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value || 0);
+  };
+
+  const getClientName = (id) => clients.find(c => c.id === id)?.name || '-';
+  const getProfessionalName = (id) => professionals.find(p => p.id === id)?.name || '-';
+  const getProjectName = (id) => projects.find(p => p.id === id)?.name || '-';
+
   return (
     <div className="space-y-6">
       <div>
@@ -12,7 +98,7 @@ export default function Financial() {
       <Tabs defaultValue="overview" className="w-full">
         <TabsList>
           <TabsTrigger value="overview">Visão Geral</TabsTrigger>
-          <TabsTrigger value="payments">Pagamentos</TabsTrigger>
+          <TabsTrigger value="payments">Transações</TabsTrigger>
           <TabsTrigger value="expenses">Gastos Mensais</TabsTrigger>
           <TabsTrigger value="distributions">Distribuição de Lucros</TabsTrigger>
         </TabsList>
@@ -24,11 +110,125 @@ export default function Financial() {
           </div>
         </TabsContent>
 
-        <TabsContent value="payments" className="mt-6">
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-8">
-            <h3 className="text-lg font-semibold text-slate-900 mb-4">Pagamentos</h3>
-            <p className="text-slate-500">Em desenvolvimento...</p>
+        <TabsContent value="payments" className="mt-6 space-y-6">
+          <div className="flex justify-between items-center">
+            <h3 className="text-lg font-semibold text-slate-900">Transações</h3>
+            <Button onClick={() => { setEditingPayment(null); setShowPaymentDialog(true); }}>
+              <Plus className="w-4 h-4 mr-2" />
+              Nova Transação
+            </Button>
           </div>
+
+          {payments.length === 0 && (
+            <Card className="p-6">
+              <div className="flex flex-col items-center gap-3 text-center">
+                <p className="text-slate-600">Nenhuma transação cadastrada</p>
+                <Button onClick={() => { setEditingPayment(null); setShowPaymentDialog(true); }}>
+                  <Plus className="w-4 h-4 mr-2" />
+                  Cadastrar primeira transação
+                </Button>
+              </div>
+            </Card>
+          )}
+
+          {payments.length > 0 && (
+            <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead className="bg-slate-50 border-b border-slate-200">
+                    <tr>
+                      <th className="px-6 py-3 text-left text-sm font-semibold text-slate-900">Data</th>
+                      <th className="px-6 py-3 text-left text-sm font-semibold text-slate-900">Tipo</th>
+                      <th className="px-6 py-3 text-left text-sm font-semibold text-slate-900">Projeto</th>
+                      <th className="px-6 py-3 text-left text-sm font-semibold text-slate-900">Cliente/Prof.</th>
+                      <th className="px-6 py-3 text-right text-sm font-semibold text-slate-900">Valor</th>
+                      <th className="px-6 py-3 text-left text-sm font-semibold text-slate-900">Método</th>
+                      <th className="px-6 py-3 text-right text-sm font-semibold text-slate-900">Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {payments.map((payment) => (
+                      <tr key={payment.id} className="hover:bg-slate-50">
+                        <td className="px-6 py-4 text-sm text-slate-600">
+                          {format(new Date(payment.payment_date), 'dd/MM/yyyy', { locale: ptBR })}
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-2">
+                            {payment.type === 'received_from_client' ? (
+                              <>
+                                <ArrowDownCircle className="w-4 h-4 text-green-600" />
+                                <span className="text-sm text-green-700">Recebimento</span>
+                              </>
+                            ) : (
+                              <>
+                                <ArrowUpCircle className="w-4 h-4 text-red-600" />
+                                <span className="text-sm text-red-700">Pagamento</span>
+                              </>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 text-sm text-slate-900">{getProjectName(payment.project_id)}</td>
+                        <td className="px-6 py-4 text-sm text-slate-600">
+                          {payment.type === 'received_from_client'
+                            ? getClientName(payment.client_id)
+                            : getProfessionalName(payment.professional_id)}
+                        </td>
+                        <td className={`px-6 py-4 text-sm text-right font-medium ${
+                          payment.type === 'received_from_client' ? 'text-green-700' : 'text-red-700'
+                        }`}>
+                          {formatCurrency(payment.amount)}
+                        </td>
+                        <td className="px-6 py-4 text-sm text-slate-600 capitalize">
+                          {payment.payment_method?.replace('_', ' ')}
+                        </td>
+                        <td className="px-6 py-4 text-right space-x-2">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setDeletePayment(payment)}
+                            className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          <PaymentForm
+            open={showPaymentDialog}
+            onOpenChange={setShowPaymentDialog}
+            payment={editingPayment}
+            projects={projects}
+            clients={clients}
+            professionals={professionals}
+            onSubmit={(data) => createMutation.mutate(data)}
+            isSubmitting={createMutation.isPending}
+          />
+
+          <AlertDialog open={!!deletePayment} onOpenChange={() => setDeletePayment(null)}>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Excluir transação?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Esta ação não pode ser desfeita.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={() => deleteMutation.mutate(deletePayment.id)}
+                  className="bg-red-600 hover:bg-red-700"
+                >
+                  Excluir
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </TabsContent>
 
         <TabsContent value="expenses" className="mt-6">
