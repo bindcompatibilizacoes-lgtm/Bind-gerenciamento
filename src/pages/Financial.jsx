@@ -19,6 +19,7 @@ import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import PaymentForm from '../components/forms/PaymentForm';
 import MonthlyExpenseForm from '../components/forms/MonthlyExpenseForm';
+import MonthlyExpensePaymentForm from '../components/forms/MonthlyExpensePaymentForm';
 
 export default function Financial() {
   const [showPaymentDialog, setShowPaymentDialog] = useState(false);
@@ -27,6 +28,8 @@ export default function Financial() {
   const [showExpenseDialog, setShowExpenseDialog] = useState(false);
   const [editingExpense, setEditingExpense] = useState(null);
   const [deleteExpense, setDeleteExpense] = useState(null);
+  const [showExpensePaymentDialog, setShowExpensePaymentDialog] = useState(false);
+  const [deleteExpensePayment, setDeleteExpensePayment] = useState(null);
   const queryClient = useQueryClient();
 
   const { data: payments = [] } = useQuery({
@@ -62,6 +65,11 @@ export default function Financial() {
   const { data: partners = [] } = useQuery({
     queryKey: ['partners'],
     queryFn: () => base44.entities.Partner.list(),
+  });
+
+  const { data: expensePayments = [] } = useQuery({
+    queryKey: ['expensePayments'],
+    queryFn: () => base44.entities.MonthlyExpensePayment.list('-payment_date'),
   });
 
   const createMutation = useMutation({
@@ -115,6 +123,22 @@ export default function Financial() {
     },
   });
 
+  const createExpensePaymentMutation = useMutation({
+    mutationFn: (data) => base44.entities.MonthlyExpensePayment.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['expensePayments'] });
+      setShowExpensePaymentDialog(false);
+    },
+  });
+
+  const deleteExpensePaymentMutation = useMutation({
+    mutationFn: (id) => base44.entities.MonthlyExpensePayment.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['expensePayments'] });
+      setDeleteExpensePayment(null);
+    },
+  });
+
   const formatCurrency = (value) => {
     return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value || 0);
   };
@@ -122,6 +146,7 @@ export default function Financial() {
   const getClientName = (id) => clients.find(c => c.id === id)?.name || '-';
   const getProfessionalName = (id) => professionals.find(p => p.id === id)?.name || '-';
   const getProjectName = (id) => projects.find(p => p.id === id)?.name || '-';
+  const getExpenseName = (id) => monthlyExpenses.find(e => e.id === id)?.name || '-';
 
   return (
     <div className="space-y-6">
@@ -266,14 +291,15 @@ export default function Financial() {
           </AlertDialog>
         </TabsContent>
 
-        <TabsContent value="expenses" className="mt-6 space-y-6">
-          <div className="flex justify-between items-center">
-            <h3 className="text-lg font-semibold text-slate-900">Gastos Mensais</h3>
-            <Button onClick={() => { setEditingExpense(null); setShowExpenseDialog(true); }}>
-              <Plus className="w-4 h-4 mr-2" />
-              Novo Gasto
-            </Button>
-          </div>
+        <TabsContent value="expenses" className="mt-6 space-y-8">
+          <div>
+            <div className="flex justify-between items-center mb-6">
+              <h3 className="text-lg font-semibold text-slate-900">Gastos Recorrentes</h3>
+              <Button onClick={() => { setEditingExpense(null); setShowExpenseDialog(true); }}>
+                <Plus className="w-4 h-4 mr-2" />
+                Novo Gasto
+              </Button>
+            </div>
 
           {monthlyExpenses.filter(e => e.is_active).length === 0 && (
             <Card className="p-6">
@@ -316,6 +342,77 @@ export default function Financial() {
               ))}
             </div>
           )}
+          </div>
+
+          <div>
+            <div className="flex justify-between items-center mb-6">
+              <h3 className="text-lg font-semibold text-slate-900">Pagamentos de Gastos</h3>
+              <Button onClick={() => setShowExpensePaymentDialog(true)}>
+                <Plus className="w-4 h-4 mr-2" />
+                Registrar Pagamento
+              </Button>
+            </div>
+
+            {expensePayments.length === 0 && (
+              <Card className="p-6">
+                <div className="flex flex-col items-center gap-3 text-center">
+                  <p className="text-slate-600">Nenhum pagamento de gasto registrado</p>
+                  <Button onClick={() => setShowExpensePaymentDialog(true)}>
+                    <Plus className="w-4 h-4 mr-2" />
+                    Registrar pagamentos
+                  </Button>
+                </div>
+              </Card>
+            )}
+
+            {expensePayments.length > 0 && (
+              <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead className="bg-slate-50 border-b border-slate-200">
+                      <tr>
+                        <th className="px-6 py-3 text-left text-sm font-semibold text-slate-900">Data Pgto</th>
+                        <th className="px-6 py-3 text-left text-sm font-semibold text-slate-900">Gasto</th>
+                        <th className="px-6 py-3 text-left text-sm font-semibold text-slate-900">Mês Ref.</th>
+                        <th className="px-6 py-3 text-right text-sm font-semibold text-slate-900">Valor</th>
+                        <th className="px-6 py-3 text-left text-sm font-semibold text-slate-900">Método</th>
+                        <th className="px-6 py-3 text-right text-sm font-semibold text-slate-900">Ações</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200">
+                      {expensePayments.map((payment) => (
+                        <tr key={payment.id} className="hover:bg-slate-50">
+                          <td className="px-6 py-4 text-sm text-slate-600">
+                            {format(new Date(payment.payment_date), 'dd/MM/yyyy', { locale: ptBR })}
+                          </td>
+                          <td className="px-6 py-4 text-sm text-slate-900">{getExpenseName(payment.monthly_expense_id)}</td>
+                          <td className="px-6 py-4 text-sm text-slate-600">
+                            {payment.month ? format(new Date(payment.month + '-01'), 'MMM/yyyy', { locale: ptBR }) : '-'}
+                          </td>
+                          <td className="px-6 py-4 text-sm text-right font-medium text-red-700">
+                            {formatCurrency(payment.amount)}
+                          </td>
+                          <td className="px-6 py-4 text-sm text-slate-600 capitalize">
+                            {payment.payment_method?.replace('_', ' ')}
+                          </td>
+                          <td className="px-6 py-4 text-right space-x-2">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setDeleteExpensePayment(payment)}
+                              className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </div>
 
           <MonthlyExpenseForm
             open={showExpenseDialog}
@@ -325,6 +422,14 @@ export default function Financial() {
             partners={partners}
             onSubmit={(data) => createExpenseMutation.mutate(data)}
             isSubmitting={createExpenseMutation.isPending}
+          />
+
+          <MonthlyExpensePaymentForm
+            open={showExpensePaymentDialog}
+            onOpenChange={setShowExpensePaymentDialog}
+            monthlyExpenses={monthlyExpenses}
+            onSubmit={(data) => createExpensePaymentMutation.mutate(data)}
+            isSubmitting={createExpensePaymentMutation.isPending}
           />
 
           <AlertDialog open={!!deleteExpense} onOpenChange={() => setDeleteExpense(null)}>
@@ -339,6 +444,26 @@ export default function Financial() {
                 <AlertDialogCancel>Cancelar</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={() => deleteExpenseMutation.mutate(deleteExpense.id)}
+                  className="bg-red-600 hover:bg-red-700"
+                >
+                  Excluir
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+
+          <AlertDialog open={!!deleteExpensePayment} onOpenChange={() => setDeleteExpensePayment(null)}>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Excluir pagamento de gasto?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Esta ação não pode ser desfeita.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={() => deleteExpensePaymentMutation.mutate(deleteExpensePayment.id)}
                   className="bg-red-600 hover:bg-red-700"
                 >
                   Excluir
