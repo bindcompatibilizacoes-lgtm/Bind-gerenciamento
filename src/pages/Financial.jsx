@@ -18,11 +18,15 @@ import {
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import PaymentForm from '../components/forms/PaymentForm';
+import MonthlyExpenseForm from '../components/forms/MonthlyExpenseForm';
 
 export default function Financial() {
   const [showPaymentDialog, setShowPaymentDialog] = useState(false);
   const [editingPayment, setEditingPayment] = useState(null);
   const [deletePayment, setDeletePayment] = useState(null);
+  const [showExpenseDialog, setShowExpenseDialog] = useState(false);
+  const [editingExpense, setEditingExpense] = useState(null);
+  const [deleteExpense, setDeleteExpense] = useState(null);
   const queryClient = useQueryClient();
 
   const { data: payments = [] } = useQuery({
@@ -43,6 +47,21 @@ export default function Financial() {
   const { data: professionals = [] } = useQuery({
     queryKey: ['professionals'],
     queryFn: () => base44.entities.Professional.list(),
+  });
+
+  const { data: monthlyExpenses = [] } = useQuery({
+    queryKey: ['monthlyExpenses'],
+    queryFn: () => base44.entities.MonthlyExpense.list('-created_date'),
+  });
+
+  const { data: employees = [] } = useQuery({
+    queryKey: ['employees'],
+    queryFn: () => base44.entities.Employee.list(),
+  });
+
+  const { data: partners = [] } = useQuery({
+    queryKey: ['partners'],
+    queryFn: () => base44.entities.Partner.list(),
   });
 
   const createMutation = useMutation({
@@ -77,6 +96,22 @@ export default function Financial() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['payments'] });
       setDeletePayment(null);
+    },
+  });
+
+  const createExpenseMutation = useMutation({
+    mutationFn: (data) => base44.entities.MonthlyExpense.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['monthlyExpenses'] });
+      setShowExpenseDialog(false);
+    },
+  });
+
+  const deleteExpenseMutation = useMutation({
+    mutationFn: (id) => base44.entities.MonthlyExpense.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['monthlyExpenses'] });
+      setDeleteExpense(null);
     },
   });
 
@@ -231,11 +266,86 @@ export default function Financial() {
           </AlertDialog>
         </TabsContent>
 
-        <TabsContent value="expenses" className="mt-6">
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-8">
-            <h3 className="text-lg font-semibold text-slate-900 mb-4">Gastos Mensais</h3>
-            <p className="text-slate-500">Em desenvolvimento...</p>
+        <TabsContent value="expenses" className="mt-6 space-y-6">
+          <div className="flex justify-between items-center">
+            <h3 className="text-lg font-semibold text-slate-900">Gastos Mensais</h3>
+            <Button onClick={() => { setEditingExpense(null); setShowExpenseDialog(true); }}>
+              <Plus className="w-4 h-4 mr-2" />
+              Novo Gasto
+            </Button>
           </div>
+
+          {monthlyExpenses.filter(e => e.is_active).length === 0 && (
+            <Card className="p-6">
+              <div className="flex flex-col items-center gap-3 text-center">
+                <p className="text-slate-600">Nenhum gasto recorrente cadastrado</p>
+                <Button onClick={() => { setEditingExpense(null); setShowExpenseDialog(true); }}>
+                  <Plus className="w-4 h-4 mr-2" />
+                  Cadastrar primeiro gasto
+                </Button>
+              </div>
+            </Card>
+          )}
+
+          {monthlyExpenses.filter(e => e.is_active).length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {monthlyExpenses.filter(e => e.is_active).map((expense) => (
+                <Card key={expense.id} className="p-4">
+                  <div className="flex justify-between items-start mb-3">
+                    <div>
+                      <h4 className="font-semibold text-slate-900">{expense.name}</h4>
+                      <p className="text-sm text-slate-500 capitalize">{expense.type.replace('_', ' ')}</p>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setDeleteExpense(expense)}
+                      className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                  <div className="space-y-2">
+                    <p className="text-2xl font-bold text-slate-900">{formatCurrency(expense.amount)}</p>
+                    <div className="text-sm text-slate-500">
+                      <p>Vencimento: Dia {expense.due_day}</p>
+                      <p>Pagamento: Dia {expense.payment_day}</p>
+                    </div>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          )}
+
+          <MonthlyExpenseForm
+            open={showExpenseDialog}
+            onOpenChange={setShowExpenseDialog}
+            expense={editingExpense}
+            employees={employees}
+            partners={partners}
+            onSubmit={(data) => createExpenseMutation.mutate(data)}
+            isSubmitting={createExpenseMutation.isPending}
+          />
+
+          <AlertDialog open={!!deleteExpense} onOpenChange={() => setDeleteExpense(null)}>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Excluir gasto mensal?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Esta ação não pode ser desfeita.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={() => deleteExpenseMutation.mutate(deleteExpense.id)}
+                  className="bg-red-600 hover:bg-red-700"
+                >
+                  Excluir
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </TabsContent>
 
         <TabsContent value="distributions" className="mt-6">
