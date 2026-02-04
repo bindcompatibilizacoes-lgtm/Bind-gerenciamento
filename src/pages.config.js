@@ -52,6 +52,8 @@ import Dashboard from './pages/Dashboard';
 import Professionals from './pages/Professionals';
 import Projects from './pages/Projects';
 import PendingApproval from './pages/PendingApproval';
+import ClientDetails from './pages/ClientDetails';
+import ProjectDetails from './pages/ProjectDetails';
 import __Layout from './Layout.jsx';
 
 
@@ -61,6 +63,8 @@ export const PAGES = {
     "Professionals": Professionals,
     "Projects": Projects,
     "PendingApproval": PendingApproval,
+    "ClientDetails": ClientDetails,
+    "ProjectDetails": ProjectDetails,
 }
 
 export const pagesConfig = {

@@ -5,13 +5,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -21,36 +14,17 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Plus, Search, FolderKanban } from 'lucide-react';
-import ProjectCard from '../components/projects/ProjectCard';
-import ProjectForm from '../components/projects/ProjectForm';
-
-const DISCIPLINES = [
-  { value: 'all', label: 'Todas as Disciplinas' },
-  { value: 'architecture', label: 'Arquitetura' },
-  { value: 'structural', label: 'Estrutural' },
-  { value: 'hydrosanitary', label: 'Hidrossanitário' },
-  { value: 'survey', label: 'Sondagem' },
-  { value: 'topography', label: 'Topografia' },
-];
-
-const STATUSES = [
-  { value: 'all', label: 'Todos os Status' },
-  { value: 'pending', label: 'Pendente' },
-  { value: 'in_progress', label: 'Em Andamento' },
-  { value: 'review', label: 'Em Revisão' },
-  { value: 'completed', label: 'Concluído' },
-  { value: 'cancelled', label: 'Cancelado' },
-];
+import { Plus, Search, Trash2, Pencil, Eye } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { createPageUrl } from '../utils';
+import ProjectForm from '../components/forms/ProjectForm';
 
 export default function Projects() {
   const [search, setSearch] = useState('');
-  const [disciplineFilter, setDisciplineFilter] = useState('all');
-  const [statusFilter, setStatusFilter] = useState('all');
   const [formOpen, setFormOpen] = useState(false);
   const [editingProject, setEditingProject] = useState(null);
   const [deleteProject, setDeleteProject] = useState(null);
-
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const { data: projects = [], isLoading: loadingProjects } = useQuery({
@@ -58,17 +32,10 @@ export default function Projects() {
     queryFn: () => base44.entities.Project.list('-created_date'),
   });
 
-  const { data: clients = [], isLoading: loadingClients } = useQuery({
+  const { data: clients = [] } = useQuery({
     queryKey: ['clients'],
     queryFn: () => base44.entities.Client.list(),
   });
-
-  const { data: professionals = [], isLoading: loadingProfessionals } = useQuery({
-    queryKey: ['professionals'],
-    queryFn: () => base44.entities.Professional.list(),
-  });
-
-  const isLoading = loadingProjects || loadingClients || loadingProfessionals;
 
   const createMutation = useMutation({
     mutationFn: (data) => base44.entities.Project.create(data),
@@ -103,31 +70,26 @@ export default function Projects() {
     }
   };
 
-  const handleEdit = (project) => {
-    setEditingProject(project);
-    setFormOpen(true);
+  const getClientName = (clientId) => {
+    return clients.find((c) => c.id === clientId)?.name || 'Cliente desconhecido';
   };
 
-  const getClient = (clientId) => clients.find(c => c.id === clientId);
-  const getProfessional = (profId) => professionals.find(p => p.id === profId);
+  const filteredProjects = projects.filter((p) =>
+    p.name?.toLowerCase().includes(search.toLowerCase()) ||
+    getClientName(p.client_id).toLowerCase().includes(search.toLowerCase())
+  );
 
-  const filteredProjects = projects.filter(project => {
-    const matchesSearch = project.name?.toLowerCase().includes(search.toLowerCase());
-    const matchesDiscipline = disciplineFilter === 'all' || project.discipline === disciplineFilter;
-    const matchesStatus = statusFilter === 'all' || project.status === statusFilter;
-    return matchesSearch && matchesDiscipline && matchesStatus;
-  });
+  const formatCurrency = (value) => {
+    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value || 0);
+  };
 
-  if (isLoading) {
+  if (loadingProjects) {
     return (
-      <div className="space-y-8">
-        <div className="flex justify-between items-center">
-          <Skeleton className="h-8 w-32" />
-          <Skeleton className="h-10 w-36" />
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {[...Array(6)].map((_, i) => (
-            <Skeleton key={i} className="h-52 rounded-2xl" />
+      <div className="space-y-6">
+        <Skeleton className="h-8 w-32" />
+        <div className="space-y-3">
+          {[...Array(5)].map((_, i) => (
+            <Skeleton key={i} className="h-16 rounded-lg" />
           ))}
         </div>
       </div>
@@ -135,11 +97,11 @@ export default function Projects() {
   }
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div className="space-y-6">
+      <div className="flex justify-between items-start gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Projetos</h1>
-          <p className="text-slate-500 mt-1">{projects.length} projeto{projects.length !== 1 ? 's' : ''} cadastrado{projects.length !== 1 ? 's' : ''}</p>
+          <p className="text-slate-500 mt-1">{projects.length} projeto{projects.length !== 1 ? 's' : ''}</p>
         </div>
         <Button onClick={() => { setEditingProject(null); setFormOpen(true); }}>
           <Plus className="w-4 h-4 mr-2" />
@@ -147,84 +109,108 @@ export default function Projects() {
         </Button>
       </div>
 
-      <div className="flex flex-col sm:flex-row gap-4">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-          <Input
-            placeholder="Buscar projetos..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-10"
-          />
-        </div>
-        <Select value={disciplineFilter} onValueChange={setDisciplineFilter}>
-          <SelectTrigger className="w-full sm:w-48">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {DISCIPLINES.map((d) => (
-              <SelectItem key={d.value} value={d.value}>
-                {d.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-full sm:w-44">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {STATUSES.map((s) => (
-              <SelectItem key={s.value} value={s.value}>
-                {s.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+        <Input
+          placeholder="Buscar projetos..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="pl-10"
+        />
       </div>
 
-      {filteredProjects.length === 0 ? (
-        <div className="text-center py-16">
-          <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-4">
-            <FolderKanban className="w-8 h-8 text-slate-400" />
-          </div>
-          <h3 className="text-lg font-medium text-slate-900">Nenhum projeto encontrado</h3>
-          <p className="text-slate-500 mt-1">
-            {search || disciplineFilter !== 'all' || statusFilter !== 'all' 
-              ? 'Tente ajustar os filtros' 
-              : 'Comece cadastrando seu primeiro projeto'}
-          </p>
-          {!search && disciplineFilter === 'all' && statusFilter === 'all' && (
-            <Button onClick={() => setFormOpen(true)} className="mt-4">
-              <Plus className="w-4 h-4 mr-2" />
-              Cadastrar Projeto
-            </Button>
-          )}
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 border-b border-slate-200">
+              <tr>
+                <th className="px-6 py-3 text-left font-semibold text-slate-900">Nome</th>
+                <th className="px-6 py-3 text-left font-semibold text-slate-900">Cliente</th>
+                <th className="px-6 py-3 text-left font-semibold text-slate-900">Status</th>
+                <th className="px-6 py-3 text-right font-semibold text-slate-900">Valor</th>
+                <th className="px-6 py-3 text-right font-semibold text-slate-900">Recebido</th>
+                <th className="px-6 py-3 text-right font-semibold text-slate-900">Custo Prof.</th>
+                <th className="px-6 py-3 text-right font-semibold text-slate-900">Ações</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200">
+              {filteredProjects.length === 0 ? (
+                <tr>
+                  <td colSpan="7" className="px-6 py-8 text-center text-slate-500">
+                    Nenhum projeto encontrado
+                  </td>
+                </tr>
+              ) : (
+                filteredProjects.map((project) => (
+                  <tr key={project.id} className="hover:bg-slate-50 transition-colors">
+                    <td className="px-6 py-4 font-medium text-slate-900">{project.name}</td>
+                    <td className="px-6 py-4 text-slate-600">{getClientName(project.client_id)}</td>
+                    <td className="px-6 py-4">
+                      <span
+                        className={`px-2 py-1 rounded text-xs font-medium ${
+                          project.status === 'completed'
+                            ? 'bg-green-100 text-green-700'
+                            : project.status === 'in_progress'
+                            ? 'bg-blue-100 text-blue-700'
+                            : project.status === 'cancelled'
+                            ? 'bg-red-100 text-red-700'
+                            : 'bg-slate-100 text-slate-700'
+                        }`}
+                      >
+                        {project.status}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 text-right text-slate-900 font-medium">
+                      {formatCurrency(project.project_value)}
+                    </td>
+                    <td className="px-6 py-4 text-right text-slate-600">
+                      {formatCurrency(project.received_from_client)}
+                    </td>
+                    <td className="px-6 py-4 text-right text-slate-600">
+                      {formatCurrency(project.professional_cost)}
+                    </td>
+                    <td className="px-6 py-4 text-right space-x-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => navigate(createPageUrl(`ProjectDetails?id=${project.id}`))}
+                      >
+                        <Eye className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setEditingProject(project);
+                          setFormOpen(true);
+                        }}
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setDeleteProject(project)}
+                        className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredProjects.map((project, index) => (
-            <ProjectCard
-              key={project.id}
-              project={project}
-              client={getClient(project.client_id)}
-              professional={getProfessional(project.professional_id)}
-              onEdit={handleEdit}
-              onDelete={setDeleteProject}
-              index={index}
-            />
-          ))}
-        </div>
-      )}
+      </div>
 
       <ProjectForm
         open={formOpen}
         onOpenChange={setFormOpen}
         project={editingProject}
-        clients={clients}
-        professionals={professionals}
         onSubmit={handleSubmit}
         isSubmitting={createMutation.isPending || updateMutation.isPending}
+        clients={clients}
       />
 
       <AlertDialog open={!!deleteProject} onOpenChange={() => setDeleteProject(null)}>
@@ -232,7 +218,7 @@ export default function Projects() {
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir projeto?</AlertDialogTitle>
             <AlertDialogDescription>
-              Tem certeza que deseja excluir o projeto "{deleteProject?.name}"? Esta ação não pode ser desfeita.
+              Tem certeza que deseja excluir "{deleteProject?.name}"? Esta ação não pode ser desfeita.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

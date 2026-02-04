@@ -14,26 +14,22 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Plus, Search, Users } from 'lucide-react';
-import ClientCard from '../components/clients/ClientCard';
-import ClientForm from '../components/clients/ClientForm';
+import { Plus, Search, Mail, Phone, Trash2, Pencil, Eye } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { createPageUrl } from '../utils';
+import ClientForm from '../components/forms/ClientForm';
 
 export default function Clients() {
   const [search, setSearch] = useState('');
   const [formOpen, setFormOpen] = useState(false);
   const [editingClient, setEditingClient] = useState(null);
   const [deleteClient, setDeleteClient] = useState(null);
-
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const { data: clients = [], isLoading } = useQuery({
     queryKey: ['clients'],
     queryFn: () => base44.entities.Client.list('-created_date'),
-  });
-
-  const { data: projects = [] } = useQuery({
-    queryKey: ['projects'],
-    queryFn: () => base44.entities.Project.list(),
   });
 
   const createMutation = useMutation({
@@ -61,10 +57,6 @@ export default function Clients() {
     },
   });
 
-  const getProjectCount = (clientId) => {
-    return projects.filter(p => p.client_id === clientId).length;
-  };
-
   const handleSubmit = (data) => {
     if (editingClient) {
       updateMutation.mutate({ id: editingClient.id, data });
@@ -73,26 +65,18 @@ export default function Clients() {
     }
   };
 
-  const handleEdit = (client) => {
-    setEditingClient(client);
-    setFormOpen(true);
-  };
-
-  const filteredClients = clients.filter(client =>
-    client.name?.toLowerCase().includes(search.toLowerCase()) ||
-    client.email?.toLowerCase().includes(search.toLowerCase())
+  const filteredClients = clients.filter((c) =>
+    c.name?.toLowerCase().includes(search.toLowerCase()) ||
+    c.email?.toLowerCase().includes(search.toLowerCase())
   );
 
   if (isLoading) {
     return (
-      <div className="space-y-8">
-        <div className="flex justify-between items-center">
-          <Skeleton className="h-8 w-32" />
-          <Skeleton className="h-10 w-36" />
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {[...Array(6)].map((_, i) => (
-            <Skeleton key={i} className="h-48 rounded-2xl" />
+      <div className="space-y-6">
+        <Skeleton className="h-8 w-32" />
+        <div className="space-y-3">
+          {[...Array(5)].map((_, i) => (
+            <Skeleton key={i} className="h-16 rounded-lg" />
           ))}
         </div>
       </div>
@@ -100,11 +84,11 @@ export default function Clients() {
   }
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div className="space-y-6">
+      <div className="flex justify-between items-start gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Clientes</h1>
-          <p className="text-slate-500 mt-1">{clients.length} cliente{clients.length !== 1 ? 's' : ''} cadastrado{clients.length !== 1 ? 's' : ''}</p>
+          <p className="text-slate-500 mt-1">{clients.length} cliente{clients.length !== 1 ? 's' : ''}</p>
         </div>
         <Button onClick={() => { setEditingClient(null); setFormOpen(true); }}>
           <Plus className="w-4 h-4 mr-2" />
@@ -118,40 +102,82 @@ export default function Clients() {
           placeholder="Buscar clientes..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="pl-10 max-w-sm"
+          className="pl-10"
         />
       </div>
 
-      {filteredClients.length === 0 ? (
-        <div className="text-center py-16">
-          <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-4">
-            <Users className="w-8 h-8 text-slate-400" />
-          </div>
-          <h3 className="text-lg font-medium text-slate-900">Nenhum cliente encontrado</h3>
-          <p className="text-slate-500 mt-1">
-            {search ? 'Tente uma busca diferente' : 'Comece cadastrando seu primeiro cliente'}
-          </p>
-          {!search && (
-            <Button onClick={() => setFormOpen(true)} className="mt-4">
-              <Plus className="w-4 h-4 mr-2" />
-              Cadastrar Cliente
-            </Button>
-          )}
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead className="bg-slate-50 border-b border-slate-200">
+              <tr>
+                <th className="px-6 py-3 text-left text-sm font-semibold text-slate-900">Nome</th>
+                <th className="px-6 py-3 text-left text-sm font-semibold text-slate-900">Email</th>
+                <th className="px-6 py-3 text-left text-sm font-semibold text-slate-900">Telefone</th>
+                <th className="px-6 py-3 text-right text-sm font-semibold text-slate-900">Ações</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200">
+              {filteredClients.length === 0 ? (
+                <tr>
+                  <td colSpan="4" className="px-6 py-8 text-center text-slate-500">
+                    Nenhum cliente encontrado
+                  </td>
+                </tr>
+              ) : (
+                filteredClients.map((client) => (
+                  <tr key={client.id} className="hover:bg-slate-50 transition-colors">
+                    <td className="px-6 py-4 font-medium text-slate-900">{client.name}</td>
+                    <td className="px-6 py-4 text-slate-600">
+                      {client.email && (
+                        <div className="flex items-center gap-2">
+                          <Mail className="w-4 h-4 text-slate-400" />
+                          {client.email}
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-6 py-4 text-slate-600">
+                      {client.phone && (
+                        <div className="flex items-center gap-2">
+                          <Phone className="w-4 h-4 text-slate-400" />
+                          {client.phone}
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-6 py-4 text-right space-x-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => navigate(createPageUrl(`ClientDetails?id=${client.id}`))}
+                      >
+                        <Eye className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setEditingClient(client);
+                          setFormOpen(true);
+                        }}
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setDeleteClient(client)}
+                        className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredClients.map((client, index) => (
-            <ClientCard
-              key={client.id}
-              client={client}
-              projectCount={getProjectCount(client.id)}
-              onEdit={handleEdit}
-              onDelete={setDeleteClient}
-              index={index}
-            />
-          ))}
-        </div>
-      )}
+      </div>
 
       <ClientForm
         open={formOpen}
@@ -166,7 +192,7 @@ export default function Clients() {
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir cliente?</AlertDialogTitle>
             <AlertDialogDescription>
-              Tem certeza que deseja excluir o cliente "{deleteClient?.name}"? Esta ação não pode ser desfeita.
+              Tem certeza que deseja excluir "{deleteClient?.name}"? Esta ação não pode ser desfeita.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

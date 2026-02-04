@@ -5,13 +5,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -21,36 +14,19 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Plus, Search, HardHat } from 'lucide-react';
-import ProfessionalCard from '../components/professionals/ProfessionalCard';
-import ProfessionalForm from '../components/professionals/ProfessionalForm';
-
-const SPECIALTIES = [
-  { value: 'all', label: 'Todas as Especialidades' },
-  { value: 'architecture', label: 'Arquitetura' },
-  { value: 'structural', label: 'Estrutural' },
-  { value: 'hydrosanitary', label: 'Hidrossanitário' },
-  { value: 'survey', label: 'Sondagem' },
-  { value: 'topography', label: 'Topografia' },
-];
+import { Plus, Search, Mail, Phone, Trash2, Pencil } from 'lucide-react';
+import ProfessionalForm from '../components/forms/ProfessionalForm';
 
 export default function Professionals() {
   const [search, setSearch] = useState('');
-  const [specialtyFilter, setSpecialtyFilter] = useState('all');
   const [formOpen, setFormOpen] = useState(false);
   const [editingProfessional, setEditingProfessional] = useState(null);
   const [deleteProfessional, setDeleteProfessional] = useState(null);
-
   const queryClient = useQueryClient();
 
-  const { data: professionals = [], isLoading: loadingProfessionals } = useQuery({
+  const { data: professionals = [], isLoading } = useQuery({
     queryKey: ['professionals'],
     queryFn: () => base44.entities.Professional.list('-created_date'),
-  });
-
-  const { data: projects = [] } = useQuery({
-    queryKey: ['projects'],
-    queryFn: () => base44.entities.Project.list(),
   });
 
   const createMutation = useMutation({
@@ -78,10 +54,6 @@ export default function Professionals() {
     },
   });
 
-  const getProjectCount = (professionalId) => {
-    return projects.filter(p => p.professional_id === professionalId).length;
-  };
-
   const handleSubmit = (data) => {
     if (editingProfessional) {
       updateMutation.mutate({ id: editingProfessional.id, data });
@@ -90,27 +62,18 @@ export default function Professionals() {
     }
   };
 
-  const handleEdit = (professional) => {
-    setEditingProfessional(professional);
-    setFormOpen(true);
-  };
+  const filteredProfessionals = professionals.filter((p) =>
+    p.name?.toLowerCase().includes(search.toLowerCase()) ||
+    p.email?.toLowerCase().includes(search.toLowerCase())
+  );
 
-  const filteredProfessionals = professionals.filter(professional => {
-    const matchesSearch = professional.name?.toLowerCase().includes(search.toLowerCase());
-    const matchesSpecialty = specialtyFilter === 'all' || professional.specialty === specialtyFilter;
-    return matchesSearch && matchesSpecialty;
-  });
-
-  if (loadingProfessionals) {
+  if (isLoading) {
     return (
-      <div className="space-y-8">
-        <div className="flex justify-between items-center">
-          <Skeleton className="h-8 w-40" />
-          <Skeleton className="h-10 w-44" />
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {[...Array(6)].map((_, i) => (
-            <Skeleton key={i} className="h-52 rounded-2xl" />
+      <div className="space-y-6">
+        <Skeleton className="h-8 w-32" />
+        <div className="space-y-3">
+          {[...Array(5)].map((_, i) => (
+            <Skeleton key={i} className="h-16 rounded-lg" />
           ))}
         </div>
       </div>
@@ -118,11 +81,11 @@ export default function Professionals() {
   }
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div className="space-y-6">
+      <div className="flex justify-between items-start gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Profissionais</h1>
-          <p className="text-slate-500 mt-1">{professionals.length} profissiona{professionals.length !== 1 ? 'is' : 'l'} cadastrado{professionals.length !== 1 ? 's' : ''}</p>
+          <p className="text-slate-500 mt-1">{professionals.length} profissional{professionals.length !== 1 ? 'is' : ''}</p>
         </div>
         <Button onClick={() => { setEditingProfessional(null); setFormOpen(true); }}>
           <Plus className="w-4 h-4 mr-2" />
@@ -130,62 +93,83 @@ export default function Professionals() {
         </Button>
       </div>
 
-      <div className="flex flex-col sm:flex-row gap-4">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-          <Input
-            placeholder="Buscar profissionais..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-10"
-          />
-        </div>
-        <Select value={specialtyFilter} onValueChange={setSpecialtyFilter}>
-          <SelectTrigger className="w-full sm:w-56">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {SPECIALTIES.map((s) => (
-              <SelectItem key={s.value} value={s.value}>
-                {s.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+        <Input
+          placeholder="Buscar profissionais..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="pl-10"
+        />
       </div>
 
-      {filteredProfessionals.length === 0 ? (
-        <div className="text-center py-16">
-          <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-4">
-            <HardHat className="w-8 h-8 text-slate-400" />
-          </div>
-          <h3 className="text-lg font-medium text-slate-900">Nenhum profissional encontrado</h3>
-          <p className="text-slate-500 mt-1">
-            {search || specialtyFilter !== 'all' 
-              ? 'Tente ajustar os filtros' 
-              : 'Comece cadastrando seu primeiro profissional'}
-          </p>
-          {!search && specialtyFilter === 'all' && (
-            <Button onClick={() => setFormOpen(true)} className="mt-4">
-              <Plus className="w-4 h-4 mr-2" />
-              Cadastrar Profissional
-            </Button>
-          )}
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead className="bg-slate-50 border-b border-slate-200">
+              <tr>
+                <th className="px-6 py-3 text-left text-sm font-semibold text-slate-900">Nome</th>
+                <th className="px-6 py-3 text-left text-sm font-semibold text-slate-900">Especialidade</th>
+                <th className="px-6 py-3 text-left text-sm font-semibold text-slate-900">Email</th>
+                <th className="px-6 py-3 text-left text-sm font-semibold text-slate-900">Telefone</th>
+                <th className="px-6 py-3 text-right text-sm font-semibold text-slate-900">Ações</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200">
+              {filteredProfessionals.length === 0 ? (
+                <tr>
+                  <td colSpan="5" className="px-6 py-8 text-center text-slate-500">
+                    Nenhum profissional encontrado
+                  </td>
+                </tr>
+              ) : (
+                filteredProfessionals.map((professional) => (
+                  <tr key={professional.id} className="hover:bg-slate-50 transition-colors">
+                    <td className="px-6 py-4 font-medium text-slate-900">{professional.name}</td>
+                    <td className="px-6 py-4 text-slate-600">{professional.specialty}</td>
+                    <td className="px-6 py-4 text-slate-600">
+                      {professional.email && (
+                        <div className="flex items-center gap-2">
+                          <Mail className="w-4 h-4 text-slate-400" />
+                          {professional.email}
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-6 py-4 text-slate-600">
+                      {professional.phone && (
+                        <div className="flex items-center gap-2">
+                          <Phone className="w-4 h-4 text-slate-400" />
+                          {professional.phone}
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-6 py-4 text-right space-x-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setEditingProfessional(professional);
+                          setFormOpen(true);
+                        }}
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setDeleteProfessional(professional)}
+                        className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredProfessionals.map((professional, index) => (
-            <ProfessionalCard
-              key={professional.id}
-              professional={professional}
-              projectCount={getProjectCount(professional.id)}
-              onEdit={handleEdit}
-              onDelete={setDeleteProfessional}
-              index={index}
-            />
-          ))}
-        </div>
-      )}
+      </div>
 
       <ProfessionalForm
         open={formOpen}
@@ -200,7 +184,7 @@ export default function Professionals() {
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir profissional?</AlertDialogTitle>
             <AlertDialogDescription>
-              Tem certeza que deseja excluir o profissional "{deleteProfessional?.name}"? Esta ação não pode ser desfeita.
+              Tem certeza que deseja excluir "{deleteProfessional?.name}"? Esta ação não pode ser desfeita.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
