@@ -12,8 +12,6 @@ import { createPageUrl } from "@/utils";
 import PaymentForm from "../components/forms/PaymentForm";
 import MonthlyExpenseForm from "../components/forms/MonthlyExpenseForm";
 import ExpensePaymentForm from "../components/forms/ExpensePaymentForm";
-import ProjectWorkflowCard from "../components/projects/ProjectWorkflowCard";
-import ProjectWorkflowStageDialog from "../components/projects/ProjectWorkflowStageDialog";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
@@ -40,7 +38,6 @@ export default function FinancialPage() {
   const [deletingExpensePayment, setDeletingExpensePayment] = useState(null);
   const [showDistributionDialog, setShowDistributionDialog] = useState(false);
   const [deletingDistribution, setDeletingDistribution] = useState(null);
-  const [editingProjectStages, setEditingProjectStages] = useState(null);
 
   const queryClient = useQueryClient();
 
@@ -182,14 +179,6 @@ export default function FinancialPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['profitDistributions'] });
       setDeletingDistribution(null);
-    },
-  });
-
-  const updateProjectStagesMutation = useMutation({
-    mutationFn: ({ id, data }) => base44.entities.Project.update(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['projects'] });
-      setEditingProjectStages(null);
     },
   });
 
@@ -397,9 +386,8 @@ export default function FinancialPage() {
 
         {/* Tabs */}
         <Tabs defaultValue="transactions" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-5">
+          <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="transactions">Transações</TabsTrigger>
-            <TabsTrigger value="workflow">Fluxo de Projetos</TabsTrigger>
             <TabsTrigger value="expenses">Gastos Mensais</TabsTrigger>
             <TabsTrigger value="expense-payments">Pagamentos de Gastos</TabsTrigger>
             <TabsTrigger value="distribution">Distribuição</TabsTrigger>
@@ -650,56 +638,6 @@ export default function FinancialPage() {
             </CardContent>
           </Card>
         </div>
-          </TabsContent>
-
-          <TabsContent value="workflow" className="space-y-6">
-            {['in_progress', 'review', 'awaiting_interiors', 'compatibility', 'completed'].map(stage => {
-              const stageLabels = {
-                in_progress: 'Andamento',
-                review: 'Revisão',
-                awaiting_interiors: 'Aguardando Interiores',
-                compatibility: 'Em compatibilização',
-                completed: 'Finalizados'
-              };
-              
-              const stageProjects = projects.filter(p => p.workflow_stages?.includes(stage));
-              
-              return (
-                <Card key={stage} className="p-6">
-                  <div className="mb-4">
-                    <h3 className="text-lg font-semibold text-slate-900">
-                      {stageLabels[stage]} ({stageProjects.length})
-                    </h3>
-                  </div>
-                  
-                  {stageProjects.length === 0 ? (
-                    <p className="text-slate-500 text-sm">Nenhum projeto neste estágio</p>
-                  ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {stageProjects.map(project => (
-                        <ProjectWorkflowCard
-                          key={project.id}
-                          project={project}
-                          client={clients.find(c => c.id === project.client_id)}
-                          onEdit={setEditingProjectStages}
-                        />
-                      ))}
-                    </div>
-                  )}
-                </Card>
-              );
-            })}
-
-            <ProjectWorkflowStageDialog
-              open={!!editingProjectStages}
-              onOpenChange={() => setEditingProjectStages(null)}
-              project={editingProjectStages}
-              onSubmit={(data) => updateProjectStagesMutation.mutate({ 
-                id: editingProjectStages.id, 
-                data 
-              })}
-              isSubmitting={updateProjectStagesMutation.isPending}
-            />
           </TabsContent>
 
           <TabsContent value="expenses" className="space-y-6">
