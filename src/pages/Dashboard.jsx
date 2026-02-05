@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
@@ -21,7 +21,12 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 export default function Dashboard() {
   const [showProjectForm, setShowProjectForm] = useState(false);
+  const [currentUser, setCurrentUser] = useState(null);
   const queryClient = useQueryClient();
+
+  useEffect(() => {
+    base44.auth.me().then(user => setCurrentUser(user)).catch(() => {});
+  }, []);
 
   const { data: clients = [] } = useQuery({
     queryKey: ['clients'],
@@ -126,6 +131,10 @@ export default function Dashboard() {
 
   const duePayments = getDuePayments();
 
+  const userRole = currentUser?.user_role || "Colaborador";
+  const canSeeValues = userRole === "Diretoria";
+  const isPartnerCompany = userRole === "Empresa parceira";
+
   return (
     <div className="min-h-screen bg-slate-50">
       <div className="bg-[#e6e6e6] mx-auto px-4 py-8 max-w-7xl sm:px-6 lg:px-8">
@@ -144,33 +153,55 @@ export default function Dashboard() {
 
 
         {/* Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          <StatsCard
-            title="Total de clientes"
-            value={clients.length}
-            icon={Users}
-            color="blue" />
+        {canSeeValues ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+            <StatsCard
+              title="Total de clientes"
+              value={clients.length}
+              icon={Users}
+              color="blue" />
 
-          <StatsCard
-            title="Projetos ativos"
-            value={activeProjects}
-            subtitle={`${completedProjects} concluídos`}
-            icon={FolderKanban}
-            color="purple" />
+            <StatsCard
+              title="Projetos ativos"
+              value={activeProjects}
+              subtitle={`${completedProjects} concluídos`}
+              icon={FolderKanban}
+              color="purple" />
 
-          <StatsCard
-            title="Valor total"
-            value={`R$ ${totalValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`}
-            icon={DollarSign}
-            color="green" />
+            <StatsCard
+              title="Valor total"
+              value={`R$ ${totalValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`}
+              icon={DollarSign}
+              color="green" />
 
-          <StatsCard
-            title="Profissionais"
-            value={professionals.length}
-            icon={Building2}
-            color="orange" />
+            <StatsCard
+              title="Profissionais"
+              value={professionals.length}
+              icon={Building2}
+              color="orange" />
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+            <StatsCard
+              title="Total de clientes"
+              value={clients.length}
+              icon={Users}
+              color="blue" />
 
-        </div>
+            <StatsCard
+              title="Projetos ativos"
+              value={activeProjects}
+              subtitle={`${completedProjects} concluídos`}
+              icon={FolderKanban}
+              color="purple" />
+
+            <StatsCard
+              title="Profissionais"
+              value={professionals.length}
+              icon={Building2}
+              color="orange" />
+          </div>
+        )}
 
         {/* Distribuição por Fase */}
         <ProjectDistributionChart projects={projects} clients={clients} />
