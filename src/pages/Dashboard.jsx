@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
@@ -24,7 +24,7 @@ export default function Dashboard() {
   const [currentUser, setCurrentUser] = useState(null);
   const queryClient = useQueryClient();
 
-  useState(() => {
+  useEffect(() => {
     base44.auth.me().then(user => setCurrentUser(user)).catch(() => {});
   }, []);
 

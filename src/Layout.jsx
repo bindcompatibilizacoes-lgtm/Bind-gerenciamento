@@ -11,23 +11,44 @@ import {
   GitBranch,
   Menu,
   X,
-  LogOut } from
+  LogOut,
+  Briefcase,
+  UserCheck,
+  Shield,
+  Home } from
 "lucide-react";
 import { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { cn } from "@/lib/utils";
 
-const navItems = [
-{ name: "Início", icon: LayoutDashboard, page: "Dashboard" },
-{ name: "Clientes", icon: Users, page: "Clients" },
-{ name: "Projetos", icon: FolderKanban, page: "Projects" },
-{ name: "Fluxo de Projetos", icon: GitBranch, page: "ProjectWorkflow" },
-{ name: "Profissionais", icon: Building2, page: "Professionals" },
-{ name: "Empresas Parceiras", icon: Building2, page: "PartnerCompanies" },
-{ name: "Sócios", icon: Users, page: "Partners" },
-{ name: "Funcionários", icon: Users, page: "Employees" },
-{ name: "Financeiro", icon: DollarSign, page: "Financial" },
-{ name: "Usuários", icon: UserCog, page: "UserManagement" }];
+const getNavItems = (userType) => {
+  const allItems = [
+    { name: "Início", icon: Home, page: "Dashboard" },
+    { name: "Clientes", icon: Users, page: "Clients" },
+    { name: "Projetos", icon: FolderKanban, page: "Projects" },
+    { name: "Profissionais", icon: Briefcase, page: "Professionals" },
+    { name: "Empresas Parceiras", icon: Building2, page: "PartnerCompanies" },
+    { name: "Sócios", icon: UserCheck, page: "Partners" },
+    { name: "Funcionários", icon: UserCog, page: "Employees" },
+    { name: "Financeiro", icon: DollarSign, page: "Financial" },
+    { name: "Fluxo de Projetos", icon: GitBranch, page: "ProjectWorkflow" },
+    { name: "Gerenciar Usuários", icon: Shield, page: "UserManagement" },
+  ];
+
+  if (userType === 'diretoria') {
+    return allItems;
+  } else if (userType === 'colaborador') {
+    return allItems.filter(item => 
+      ['Dashboard', 'Clients', 'ProjectWorkflow'].includes(item.page)
+    );
+  } else if (userType === 'empresa_parceira') {
+    return allItems.filter(item => 
+      ['Dashboard', 'Projects'].includes(item.page)
+    );
+  }
+  
+  return allItems;
+};
 
 
 export default function Layout({ children, currentPageName }) {
@@ -43,6 +64,8 @@ export default function Layout({ children, currentPageName }) {
     }).
     catch(() => setLoading(false));
   }, []);
+
+  const navItems = getNavItems(currentUser?.user_type || 'colaborador');
 
   const handleLogout = () => {
     base44.auth.logout();
