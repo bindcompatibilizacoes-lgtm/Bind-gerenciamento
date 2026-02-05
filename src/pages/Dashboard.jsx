@@ -14,6 +14,7 @@ import {
   FolderKanban } from
 "lucide-react";
 import { createPageUrl } from "@/utils";
+import { Link } from "react-router-dom";
 import StatsCard from "@/components/dashboard/StatsCard";
 import ProjectForm from "@/components/forms/ProjectForm";
 import ProjectDistributionChart from "@/components/dashboard/ProjectDistributionChart";
@@ -219,31 +220,33 @@ export default function Dashboard() {
         {/* Projetos por Status */}
         <div className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {Object.entries(projectsByStatus).map(([status, statusProjects]) => (
-            <Card key={status} className="p-4">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="font-semibold text-slate-900">{statusLabels[status]}</h3>
-                <Badge className={statusColors[status]}>
-                  {statusProjects.length}
-                </Badge>
-              </div>
-              {statusProjects.length > 0 ? (
-                <div className="space-y-2">
-                  {statusProjects.slice(0, 3).map(project => (
-                    <div key={project.id} className="text-sm p-2 bg-slate-50 rounded">
-                      <p className="font-medium text-slate-900">{project.name}</p>
-                      <p className="text-xs text-slate-600">{getClientName(project.client_id)}</p>
-                    </div>
-                  ))}
-                  {statusProjects.length > 3 && (
-                    <p className="text-xs text-slate-500 text-center">
-                      +{statusProjects.length - 3} projetos
-                    </p>
-                  )}
+            <Link key={status} to={createPageUrl('ProjectWorkflow')}>
+              <Card className="p-4 hover:shadow-lg transition-shadow cursor-pointer">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="font-semibold text-slate-900">{statusLabels[status]}</h3>
+                  <Badge className={statusColors[status]}>
+                    {statusProjects.length}
+                  </Badge>
                 </div>
-              ) : (
-                <p className="text-sm text-slate-500">Nenhum projeto</p>
-              )}
-            </Card>
+                {statusProjects.length > 0 ? (
+                  <div className="space-y-2">
+                    {statusProjects.slice(0, 3).map(project => (
+                      <div key={project.id} className="text-sm p-2 bg-slate-50 rounded">
+                        <p className="font-medium text-slate-900">{project.name}</p>
+                        <p className="text-xs text-slate-600">{getClientName(project.client_id)}</p>
+                      </div>
+                    ))}
+                    {statusProjects.length > 3 && (
+                      <p className="text-xs text-slate-500 text-center">
+                        +{statusProjects.length - 3} projetos
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-sm text-slate-500">Nenhum projeto</p>
+                )}
+              </Card>
+            </Link>
           ))}
         </div>
       </div>
