@@ -129,7 +129,7 @@ export default function UserEditForm({ user, onSubmit, onCancel, isLoading }) {
 
       {formData.user_type === 'empresa_parceira' && (
         <div className="space-y-2">
-          <Label htmlFor="partner_company_id">Empresa Parceira *</Label>
+          <Label htmlFor="partner_company_id">Empresa Parceira</Label>
           <Select 
             value={formData.partner_company_id || ""} 
             onValueChange={(value) => setFormData({...formData, partner_company_id: value})}
@@ -150,7 +150,7 @@ export default function UserEditForm({ user, onSubmit, onCancel, isLoading }) {
 
       {formData.user_type === 'profissional_parceiro' && (
         <div className="space-y-2">
-          <Label htmlFor="professional_id">Profissional *</Label>
+          <Label htmlFor="professional_id">Profissional</Label>
           <Select 
             value={formData.professional_id || ""} 
             onValueChange={(value) => setFormData({...formData, professional_id: value})}
