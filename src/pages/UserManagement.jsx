@@ -14,7 +14,6 @@ import { Plus, UserPlus, Mail, Shield, ShieldCheck, Trash2, Loader2, Edit2 } fro
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import UserEditForm from "@/components/forms/UserEditForm";
-import UserRoleForm from "@/components/forms/UserRoleForm";
 import AuditLogViewer from "@/components/audit/AuditLogViewer";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -29,7 +28,6 @@ export default function UserManagement() {
   const [approvingUser, setApprovingUser] = useState(null);
   const [selectedRole, setSelectedRole] = useState("user");
   const [editingUser, setEditingUser] = useState(null);
-  const [editingUserRole, setEditingUserRole] = useState(null);
   const [activeTab, setActiveTab] = useState("users");
   
   const queryClient = useQueryClient();
@@ -267,8 +265,7 @@ export default function UserManagement() {
                    <TableRow>
                      <TableHead>Usuário</TableHead>
                      <TableHead>Email</TableHead>
-                     <TableHead>Função Sistema</TableHead>
-                     <TableHead>Perfil</TableHead>
+                     <TableHead>Função</TableHead>
                      <TableHead>Data de cadastro</TableHead>
                      <TableHead className="text-right">Ações</TableHead>
                    </TableRow>
@@ -282,7 +279,7 @@ export default function UserManagement() {
                      </TableRow>
                    ) : approvedUsers.length === 0 ? (
                      <TableRow>
-                       <TableCell colSpan={6} className="text-center py-8 text-slate-500">
+                       <TableCell colSpan={5} className="text-center py-8 text-slate-500">
                          Nenhum usuário aprovado
                        </TableCell>
                      </TableRow>
@@ -316,32 +313,10 @@ export default function UserManagement() {
                             )}
                           </Badge>
                         </TableCell>
-                        <TableCell>
-                          <Badge 
-                            variant="outline"
-                            className={
-                              user.user_role === 'Diretoria' ? 'border-purple-600 text-purple-600 bg-purple-50' :
-                              user.user_role === 'Empresa parceira' ? 'border-blue-600 text-blue-600 bg-blue-50' :
-                              user.user_role === 'Profissional parceiro' ? 'border-green-600 text-green-600 bg-green-50' :
-                              'border-slate-600 text-slate-600 bg-slate-50'
-                            }
-                          >
-                            {user.user_role || 'Colaborador'}
-                          </Badge>
-                        </TableCell>
                         <TableCell className="text-slate-600">
                           {user.created_date ? format(new Date(user.created_date), "dd/MM/yyyy", { locale: ptBR }) : "—"}
                         </TableCell>
                         <TableCell className="text-right flex gap-1 justify-end">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => setEditingUserRole(user)}
-                            className="text-blue-600 hover:text-blue-900 hover:bg-blue-50"
-                            title="Editar perfil"
-                          >
-                            <Shield className="w-4 h-4" />
-                          </Button>
                           <Button
                             variant="ghost"
                             size="icon"
@@ -546,23 +521,6 @@ export default function UserManagement() {
                  user={editingUser}
                  onSubmit={(data) => updateUserMutation.mutate({ userId: editingUser.id, data })}
                  onCancel={() => setEditingUser(null)}
-                 isLoading={updateUserMutation.isPending}
-               />
-             )}
-           </DialogContent>
-         </Dialog>
-
-         {/* Edit User Role Dialog */}
-         <Dialog open={!!editingUserRole} onOpenChange={() => setEditingUserRole(null)}>
-           <DialogContent>
-             <DialogHeader>
-               <DialogTitle>Definir perfil do usuário</DialogTitle>
-             </DialogHeader>
-             {editingUserRole && (
-               <UserRoleForm
-                 user={editingUserRole}
-                 onSubmit={(data) => updateUserMutation.mutate({ userId: editingUserRole.id, data })}
-                 onCancel={() => setEditingUserRole(null)}
                  isLoading={updateUserMutation.isPending}
                />
              )}

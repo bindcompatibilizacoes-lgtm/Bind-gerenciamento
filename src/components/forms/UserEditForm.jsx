@@ -8,6 +8,7 @@ import { Shield, ShieldCheck, Loader2 } from "lucide-react";
 export default function UserEditForm({ user, onSubmit, onCancel, isLoading }) {
   const [formData, setFormData] = useState({
     full_name: user?.full_name || "",
+    email: user?.email || "",
     role: user?.role || "user"
   });
 
@@ -19,25 +20,32 @@ export default function UserEditForm({ user, onSubmit, onCancel, isLoading }) {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="space-y-2">
-        <Label htmlFor="full_name">Nome completo</Label>
+        <Label htmlFor="full_name">Nome *</Label>
         <Input
           id="full_name"
           value={formData.full_name}
           onChange={(e) => setFormData({...formData, full_name: e.target.value})}
           placeholder="Nome completo"
+          required
         />
       </div>
 
       <div className="space-y-2">
-        <Label>Email</Label>
-        <div className="px-3 py-2 bg-slate-100 border rounded-md text-slate-600">
-          {user?.email}
-        </div>
+        <Label htmlFor="email">Email *</Label>
+        <Input
+          id="email"
+          type="email"
+          value={formData.email}
+          onChange={(e) => setFormData({...formData, email: e.target.value})}
+          placeholder="usuario@exemplo.com"
+          disabled
+          className="bg-slate-100 cursor-not-allowed"
+        />
         <p className="text-xs text-slate-500">Email não pode ser alterado</p>
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="role">Função no sistema</Label>
+        <Label htmlFor="role">Função *</Label>
         <Select value={formData.role} onValueChange={(value) => setFormData({...formData, role: value})}>
           <SelectTrigger>
             <SelectValue />
@@ -57,7 +65,6 @@ export default function UserEditForm({ user, onSubmit, onCancel, isLoading }) {
             </SelectItem>
           </SelectContent>
         </Select>
-        <p className="text-xs text-slate-500">Use o botão de perfil (escudo) para alterar Diretoria/Colaborador/etc</p>
       </div>
 
       <div className="flex gap-3 justify-end pt-4">

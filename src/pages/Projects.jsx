@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -56,12 +56,7 @@ export default function Projects() {
   const [search, setSearch] = useState("");
   const [disciplineFilter, setDisciplineFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [currentUser, setCurrentUser] = useState(null);
   const queryClient = useQueryClient();
-
-  useEffect(() => {
-    base44.auth.me().then(user => setCurrentUser(user)).catch(() => {});
-  }, []);
 
   const { data: clients = [] } = useQuery({
     queryKey: ['clients'],
@@ -117,24 +112,7 @@ export default function Projects() {
     return professional?.name || "—";
   };
 
-  // Filtrar por permissões
-  const userRole = currentUser?.user_role || "Colaborador";
-  const canSeeAllProjects = userRole === "Diretoria";
-  const partnerCompanyId = currentUser?.partner_company_id;
-  const partnerProfessionalId = currentUser?.partner_professional_id;
-
-  const visibleProjects = projects.filter(project => {
-    if (canSeeAllProjects) return true;
-    if (userRole === "Empresa parceira" && partnerCompanyId) {
-      return project.partner_company_id === partnerCompanyId;
-    }
-    if (userRole === "Profissional parceiro" && partnerProfessionalId) {
-      return project.discipline_professionals?.some(dp => dp.professional_id === partnerProfessionalId);
-    }
-    return false;
-  });
-
-  const filteredProjects = visibleProjects.filter(project => {
+  const filteredProjects = projects.filter(project => {
     const matchesSearch = project.name?.toLowerCase().includes(search.toLowerCase()) ||
       getClientName(project.client_id).toLowerCase().includes(search.toLowerCase());
     const matchesDiscipline = disciplineFilter === "all" || 
@@ -169,9 +147,6 @@ export default function Projects() {
     return value - received;
   };
 
-  const canSeeFinancial = userRole === "Diretoria";
-  const showNewProjectButton = userRole === "Diretoria";
-
   return (
     <div className="min-h-screen bg-slate-50">
       <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -179,14 +154,12 @@ export default function Projects() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
           <div>
             <h1 className="text-2xl font-semibold text-slate-900">Projetos</h1>
-            <p className="text-slate-500 mt-1">{filteredProjects.length} projetos {canSeeAllProjects ? "no total" : "vinculados"}</p>
+            <p className="text-slate-500 mt-1">{projects.length} projetos no total</p>
           </div>
-          {showNewProjectButton && (
-            <Button onClick={() => setShowForm(true)} className="gap-2">
-              <Plus className="w-4 h-4" />
-              Novo projeto
-            </Button>
-          )}
+          <Button onClick={() => setShowForm(true)} className="gap-2">
+            <Plus className="w-4 h-4" />
+            Novo projeto
+          </Button>
         </div>
 
         {/* Filters */}
@@ -242,19 +215,15 @@ export default function Projects() {
                   <TableHead className="font-semibold">Disciplina</TableHead>
                   <TableHead className="font-semibold">Profissional</TableHead>
                   <TableHead className="font-semibold">Status</TableHead>
-                  {canSeeFinancial && (
-                    <>
-                      <TableHead className="font-semibold text-right">Valor</TableHead>
-                      <TableHead className="font-semibold text-right">Custo Prof.</TableHead>
-                      <TableHead className="font-semibold text-right">Margem</TableHead>
-                      <TableHead className="font-semibold text-right">Pago Prof.</TableHead>
-                      <TableHead className="font-semibold text-right">A Pagar Prof.</TableHead>
-                      <TableHead className="font-semibold text-right">Recebido</TableHead>
-                      <TableHead className="font-semibold text-right">A Receber</TableHead>
-                    </>
-                  )}
+                  <TableHead className="font-semibold text-right">Valor</TableHead>
+                  <TableHead className="font-semibold text-right">Custo Prof.</TableHead>
+                  <TableHead className="font-semibold text-right">Margem</TableHead>
+                  <TableHead className="font-semibold text-right">Pago Prof.</TableHead>
+                  <TableHead className="font-semibold text-right">A Pagar Prof.</TableHead>
+                  <TableHead className="font-semibold text-right">Recebido</TableHead>
+                  <TableHead className="font-semibold text-right">A Receber</TableHead>
                   <TableHead className="font-semibold">Prazo</TableHead>
-                  {canSeeAllProjects && <TableHead className="font-semibold text-center">Ações</TableHead>}
+                  <TableHead className="font-semibold text-center">Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -300,54 +269,48 @@ export default function Projects() {
                           {statusLabels[project.status]}
                         </Badge>
                       </TableCell>
-                      {canSeeFinancial && (
-                        <>
-                          <TableCell className="text-right font-medium">
-                            {formatCurrency(project.project_value)}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            {formatCurrency(project.professional_cost)}
-                          </TableCell>
-                          <TableCell className="text-right font-medium text-green-700">
-                            {formatCurrency(calculateBalance(project))}
-                          </TableCell>
-                          <TableCell className="text-right text-blue-600">
-                            {formatCurrency(project.paid_to_professional)}
-                          </TableCell>
-                          <TableCell className="text-right font-medium text-red-600">
-                            {formatCurrency(calculatePendingToProfessional(project))}
-                          </TableCell>
-                          <TableCell className="text-right text-green-600">
-                            {formatCurrency(project.received_from_client)}
-                          </TableCell>
-                          <TableCell className="text-right font-medium text-orange-600">
-                            {formatCurrency(calculatePendingFromClient(project))}
-                          </TableCell>
-                        </>
-                      )}
+                      <TableCell className="text-right font-medium">
+                        {formatCurrency(project.project_value)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {formatCurrency(project.professional_cost)}
+                      </TableCell>
+                      <TableCell className="text-right font-medium text-green-700">
+                        {formatCurrency(calculateBalance(project))}
+                      </TableCell>
+                      <TableCell className="text-right text-blue-600">
+                        {formatCurrency(project.paid_to_professional)}
+                      </TableCell>
+                      <TableCell className="text-right font-medium text-red-600">
+                        {formatCurrency(calculatePendingToProfessional(project))}
+                      </TableCell>
+                      <TableCell className="text-right text-green-600">
+                        {formatCurrency(project.received_from_client)}
+                      </TableCell>
+                      <TableCell className="text-right font-medium text-orange-600">
+                        {formatCurrency(calculatePendingFromClient(project))}
+                      </TableCell>
                       <TableCell className="text-sm">{formatDate(project.deadline)}</TableCell>
-                      {canSeeAllProjects && (
-                        <TableCell>
-                          <div className="flex items-center justify-center gap-1">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8"
-                              onClick={() => setEditingProject(project)}
-                            >
-                              <Pencil className="w-4 h-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
-                              onClick={() => setDeletingProject(project)}
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      )}
+                      <TableCell>
+                        <div className="flex items-center justify-center gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8"
+                            onClick={() => setEditingProject(project)}
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+                            onClick={() => setDeletingProject(project)}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
                     </TableRow>
                   ))
                 )}
@@ -357,34 +320,32 @@ export default function Projects() {
         </div>
 
         {/* Summary */}
-        {canSeeFinancial && (
-          <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="bg-white rounded-lg border border-slate-200 p-4">
-              <p className="text-sm text-slate-500">Total em projetos</p>
-              <p className="text-xl font-semibold text-slate-900">
-                {formatCurrency(visibleProjects.reduce((sum, p) => sum + (p.project_value || 0), 0))}
-              </p>
-            </div>
-            <div className="bg-white rounded-lg border border-slate-200 p-4">
-              <p className="text-sm text-slate-500">Total custos</p>
-              <p className="text-xl font-semibold text-slate-900">
-                {formatCurrency(visibleProjects.reduce((sum, p) => sum + (p.professional_cost || 0), 0))}
-              </p>
-            </div>
-            <div className="bg-white rounded-lg border border-slate-200 p-4">
-              <p className="text-sm text-slate-500">A pagar profissionais</p>
-              <p className="text-xl font-semibold text-red-600">
-                {formatCurrency(visibleProjects.reduce((sum, p) => sum + calculatePendingToProfessional(p), 0))}
-              </p>
-            </div>
-            <div className="bg-white rounded-lg border border-slate-200 p-4">
-              <p className="text-sm text-slate-500">A receber clientes</p>
-              <p className="text-xl font-semibold text-orange-600">
-                {formatCurrency(visibleProjects.reduce((sum, p) => sum + calculatePendingFromClient(p), 0))}
-              </p>
-            </div>
+        <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="bg-white rounded-lg border border-slate-200 p-4">
+            <p className="text-sm text-slate-500">Total em projetos</p>
+            <p className="text-xl font-semibold text-slate-900">
+              {formatCurrency(projects.reduce((sum, p) => sum + (p.project_value || 0), 0))}
+            </p>
           </div>
-        )}
+          <div className="bg-white rounded-lg border border-slate-200 p-4">
+            <p className="text-sm text-slate-500">Total custos</p>
+            <p className="text-xl font-semibold text-slate-900">
+              {formatCurrency(projects.reduce((sum, p) => sum + (p.professional_cost || 0), 0))}
+            </p>
+          </div>
+          <div className="bg-white rounded-lg border border-slate-200 p-4">
+            <p className="text-sm text-slate-500">A pagar profissionais</p>
+            <p className="text-xl font-semibold text-red-600">
+              {formatCurrency(projects.reduce((sum, p) => sum + calculatePendingToProfessional(p), 0))}
+            </p>
+          </div>
+          <div className="bg-white rounded-lg border border-slate-200 p-4">
+            <p className="text-sm text-slate-500">A receber clientes</p>
+            <p className="text-xl font-semibold text-orange-600">
+              {formatCurrency(projects.reduce((sum, p) => sum + calculatePendingFromClient(p), 0))}
+            </p>
+          </div>
+        </div>
       </div>
 
       {/* Create Dialog */}

@@ -17,17 +17,17 @@ import { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { cn } from "@/lib/utils";
 
-const allNavItems = [
-{ name: "Início", icon: LayoutDashboard, page: "Dashboard", roles: ["Diretoria", "Colaborador", "Empresa parceira", "Profissional parceiro"] },
-{ name: "Clientes", icon: Users, page: "Clients", roles: ["Diretoria", "Colaborador"] },
-{ name: "Projetos", icon: FolderKanban, page: "Projects", roles: ["Diretoria", "Empresa parceira", "Profissional parceiro"] },
-{ name: "Fluxo de Projetos", icon: GitBranch, page: "ProjectWorkflow", roles: ["Diretoria", "Colaborador"] },
-{ name: "Profissionais", icon: Building2, page: "Professionals", roles: ["Diretoria"] },
-{ name: "Empresas Parceiras", icon: Building2, page: "PartnerCompanies", roles: ["Diretoria"] },
-{ name: "Sócios", icon: Users, page: "Partners", roles: ["Diretoria"] },
-{ name: "Funcionários", icon: Users, page: "Employees", roles: ["Diretoria"] },
-{ name: "Financeiro", icon: DollarSign, page: "Financial", roles: ["Diretoria"] },
-{ name: "Usuários", icon: UserCog, page: "UserManagement", roles: ["Diretoria"] }];
+const navItems = [
+{ name: "Início", icon: LayoutDashboard, page: "Dashboard" },
+{ name: "Clientes", icon: Users, page: "Clients" },
+{ name: "Projetos", icon: FolderKanban, page: "Projects" },
+{ name: "Fluxo de Projetos", icon: GitBranch, page: "ProjectWorkflow" },
+{ name: "Profissionais", icon: Building2, page: "Professionals" },
+{ name: "Empresas Parceiras", icon: Building2, page: "PartnerCompanies" },
+{ name: "Sócios", icon: Users, page: "Partners" },
+{ name: "Funcionários", icon: Users, page: "Employees" },
+{ name: "Financeiro", icon: DollarSign, page: "Financial" },
+{ name: "Usuários", icon: UserCog, page: "UserManagement" }];
 
 
 export default function Layout({ children, currentPageName }) {
@@ -44,10 +44,6 @@ export default function Layout({ children, currentPageName }) {
     catch(() => setLoading(false));
   }, []);
 
-  // Filtrar itens do menu baseado no perfil do usuário
-  const userRole = currentUser?.user_role || "Colaborador";
-  const navItems = allNavItems.filter(item => item.roles.includes(userRole));
-
   const handleLogout = () => {
     base44.auth.logout();
   };
@@ -55,16 +51,6 @@ export default function Layout({ children, currentPageName }) {
   // Se usuário não está aprovado, redireciona para PendingApproval
   if (!loading && currentUser && currentUser.approval_status === 'pending' && currentPageName !== 'PendingApproval') {
     return <Navigate to={createPageUrl('PendingApproval')} replace />;
-  }
-
-  // Validar vinculação obrigatória para Empresa parceira e Profissional parceiro
-  if (!loading && currentUser && currentUser.approval_status === 'approved') {
-    if (currentUser.user_role === 'Empresa parceira' && !currentUser.partner_company_id && currentPageName !== 'PendingApproval') {
-      return <Navigate to={createPageUrl('PendingApproval')} replace />;
-    }
-    if (currentUser.user_role === 'Profissional parceiro' && !currentUser.partner_professional_id && currentPageName !== 'PendingApproval') {
-      return <Navigate to={createPageUrl('PendingApproval')} replace />;
-    }
   }
 
   // Se for página de PendingApproval, não mostra layout
