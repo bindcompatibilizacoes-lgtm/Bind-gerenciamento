@@ -90,12 +90,33 @@ export default function Dashboard() {
     compatibility: 'bg-orange-100 text-orange-800'
   };
   
+  // Organizar disciplinas por status para sincronizar com Fluxo de Projetos
+  const disciplinesByStatus = {
+    in_progress: [],
+    review: [],
+    awaiting_interiors: [],
+    compatibility: [],
+    completed: [],
+  };
+
+  projects.forEach(project => {
+    project.discipline_professionals?.forEach(dp => {
+      const status = dp.status || 'in_progress';
+      disciplinesByStatus[status].push({
+        ...dp,
+        project: project,
+        projectName: project.name,
+        clientId: project.client_id,
+      });
+    });
+  });
+
   const projectsByStatus = {
-    in_progress: projects.filter(p => p.status === 'in_progress'),
-    review: projects.filter(p => p.status === 'review'),
-    awaiting_interiors: projects.filter(p => p.status === 'awaiting_interiors'),
-    compatibility: projects.filter(p => p.status === 'compatibility'),
-    completed: projects.filter(p => p.status === 'completed'),
+    in_progress: disciplinesByStatus.in_progress,
+    review: disciplinesByStatus.review,
+    awaiting_interiors: disciplinesByStatus.awaiting_interiors,
+    compatibility: disciplinesByStatus.compatibility,
+    completed: disciplinesByStatus.completed,
   };
 
   const getClientName = (clientId) => {
@@ -217,33 +238,33 @@ export default function Dashboard() {
         {/* Distribuição por Fase */}
         {isDiretoria && <ProjectDistributionChart projects={projects} clients={clients} />}
         
-        {/* Projetos por Status */}
+        {/* Disciplinas por Status */}
         <div className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {Object.entries(projectsByStatus).map(([status, statusProjects]) => (
+          {Object.entries(projectsByStatus).map(([status, disciplines]) => (
             <Link key={status} to={createPageUrl('ProjectWorkflow')}>
               <Card className="p-4 hover:shadow-lg transition-shadow cursor-pointer">
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="font-semibold text-slate-900">{statusLabels[status]}</h3>
                   <Badge className={statusColors[status]}>
-                    {statusProjects.length}
+                    {disciplines.length}
                   </Badge>
                 </div>
-                {statusProjects.length > 0 ? (
+                {disciplines.length > 0 ? (
                   <div className="space-y-2">
-                    {statusProjects.slice(0, 3).map(project => (
-                      <div key={project.id} className="text-sm p-2 bg-slate-50 rounded">
-                        <p className="font-medium text-slate-900">{project.name}</p>
-                        <p className="text-xs text-slate-600">{getClientName(project.client_id)}</p>
+                    {disciplines.slice(0, 3).map((dp, idx) => (
+                      <div key={idx} className="text-sm p-2 bg-slate-50 rounded">
+                        <p className="font-medium text-slate-900">{dp.projectName}</p>
+                        <p className="text-xs text-slate-600">{getClientName(dp.clientId)}</p>
                       </div>
                     ))}
-                    {statusProjects.length > 3 && (
+                    {disciplines.length > 3 && (
                       <p className="text-xs text-slate-500 text-center">
-                        +{statusProjects.length - 3} projetos
+                        +{disciplines.length - 3} disciplinas
                       </p>
                     )}
                   </div>
                 ) : (
-                  <p className="text-sm text-slate-500">Nenhum projeto</p>
+                  <p className="text-sm text-slate-500">Nenhuma disciplina</p>
                 )}
               </Card>
             </Link>
