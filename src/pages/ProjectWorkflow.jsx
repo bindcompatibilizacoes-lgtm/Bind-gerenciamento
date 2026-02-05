@@ -51,7 +51,7 @@ const disciplineLabels = {
   gas: 'Gás',
   fire: 'Incêndio',
   interiors: 'Interiores',
-  survey: 'Levantamento'
+  survey: 'Sondagem'
 };
 
 export default function ProjectWorkflow() {
