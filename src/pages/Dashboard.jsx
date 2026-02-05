@@ -19,6 +19,7 @@ import ProjectForm from "@/components/forms/ProjectForm";
 import ProjectDistributionChart from "@/components/dashboard/ProjectDistributionChart";
 import PartnerPaymentsSummary from "@/components/dashboard/PartnerPaymentsSummary";
 import ProfessionalPaymentsSummary from "@/components/dashboard/ProfessionalPaymentsSummary";
+import ProfessionalProjectsList from "@/components/dashboard/ProfessionalProjectsList";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 export default function Dashboard() {
@@ -206,7 +207,10 @@ export default function Dashboard() {
 
         {/* Summary para Profissional Parceiro */}
         {isProfessional && professionalId && (
-          <ProfessionalPaymentsSummary projects={userProjects} professionalId={professionalId} />
+          <>
+            <ProfessionalPaymentsSummary projects={userProjects} professionalId={professionalId} />
+            <ProfessionalProjectsList projects={userProjects} professionalId={professionalId} clients={clients} />
+          </>
         )}
 
         {/* Distribuição por Fase */}
