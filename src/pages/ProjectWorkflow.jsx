@@ -23,17 +23,19 @@ import {
 import { Label } from '@/components/ui/label';
 
 const statusLabels = {
-  pending: 'Pendente',
-  in_progress: 'Em Andamento',
+  in_progress: 'Andamento',
   completed: 'Finalizado',
-  cancelled: 'Cancelado'
+  review: 'Revisão',
+  awaiting_interiors: 'Aguardando Interiores',
+  compatibility: 'Em compatibilização'
 };
 
 const statusColors = {
-  pending: 'bg-yellow-100 text-yellow-800 border-yellow-200',
   in_progress: 'bg-blue-100 text-blue-800 border-blue-200',
   completed: 'bg-green-100 text-green-800 border-green-200',
-  cancelled: 'bg-slate-100 text-slate-800 border-slate-200'
+  review: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+  awaiting_interiors: 'bg-purple-100 text-purple-800 border-purple-200',
+  compatibility: 'bg-orange-100 text-orange-800 border-orange-200'
 };
 
 export default function ProjectWorkflow() {
@@ -73,10 +75,11 @@ export default function ProjectWorkflow() {
   };
 
   const projectsByStatus = {
-    pending: projects.filter(p => p.status === 'pending'),
     in_progress: projects.filter(p => p.status === 'in_progress'),
+    review: projects.filter(p => p.status === 'review'),
+    awaiting_interiors: projects.filter(p => p.status === 'awaiting_interiors'),
+    compatibility: projects.filter(p => p.status === 'compatibility'),
     completed: projects.filter(p => p.status === 'completed'),
-    cancelled: projects.filter(p => p.status === 'cancelled'),
   };
 
   return (
@@ -163,10 +166,11 @@ export default function ProjectWorkflow() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="pending">Pendente</SelectItem>
-                  <SelectItem value="in_progress">Em Andamento</SelectItem>
+                  <SelectItem value="in_progress">Andamento</SelectItem>
+                  <SelectItem value="review">Revisão</SelectItem>
+                  <SelectItem value="awaiting_interiors">Aguardando Interiores</SelectItem>
+                  <SelectItem value="compatibility">Em compatibilização</SelectItem>
                   <SelectItem value="completed">Finalizado</SelectItem>
-                  <SelectItem value="cancelled">Cancelado</SelectItem>
                 </SelectContent>
               </Select>
             </div>
