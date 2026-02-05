@@ -5,21 +5,18 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Users,
   DollarSign,
   TrendingUp,
   Plus,
   Building2,
-  FolderKanban,
-  GitBranch } from
+  FolderKanban } from
 "lucide-react";
 import { createPageUrl } from "@/utils";
 import StatsCard from "@/components/dashboard/StatsCard";
 import ProjectForm from "@/components/forms/ProjectForm";
 import ProjectDistributionChart from "@/components/dashboard/ProjectDistributionChart";
-import ProjectWorkflowList from "@/components/dashboard/ProjectWorkflowList";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 export default function Dashboard() {
@@ -153,64 +150,6 @@ export default function Dashboard() {
 
         {/* Distribuição por Fase */}
         <ProjectDistributionChart projects={projects} clients={clients} />
-
-        {/* Fluxo de Projetos */}
-        <Card className="p-6 mt-8">
-          <div className="flex items-center gap-2 mb-6">
-            <GitBranch className="w-5 h-5 text-slate-700" />
-            <h2 className="text-lg font-semibold text-slate-900">Fluxo de Projetos</h2>
-          </div>
-
-          <Tabs defaultValue="andamento" className="w-full">
-            <TabsList className="grid w-full grid-cols-5 mb-6">
-              <TabsTrigger value="andamento">Em Andamento</TabsTrigger>
-              <TabsTrigger value="finalizados">Finalizados</TabsTrigger>
-              <TabsTrigger value="revisao">Em Revisão</TabsTrigger>
-              <TabsTrigger value="aguardando_interiores">Aguardando Interiores</TabsTrigger>
-              <TabsTrigger value="compatibilizacao">Em Compatibilização</TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="andamento">
-              <ProjectWorkflowList 
-                projects={projects} 
-                clients={clients} 
-                stage="andamento" 
-              />
-            </TabsContent>
-
-            <TabsContent value="finalizados">
-              <ProjectWorkflowList 
-                projects={projects} 
-                clients={clients} 
-                stage="finalizados" 
-              />
-            </TabsContent>
-
-            <TabsContent value="revisao">
-              <ProjectWorkflowList 
-                projects={projects} 
-                clients={clients} 
-                stage="revisao" 
-              />
-            </TabsContent>
-
-            <TabsContent value="aguardando_interiores">
-              <ProjectWorkflowList 
-                projects={projects} 
-                clients={clients} 
-                stage="aguardando_interiores" 
-              />
-            </TabsContent>
-
-            <TabsContent value="compatibilizacao">
-              <ProjectWorkflowList 
-                projects={projects} 
-                clients={clients} 
-                stage="compatibilizacao" 
-              />
-            </TabsContent>
-          </Tabs>
-        </Card>
       </div>
 
       {/* New Project Dialog */}
