@@ -18,21 +18,8 @@ export default function PartnerPaymentsSummary({ projects, partnerCompanyId }) {
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-sm font-medium text-slate-600 flex items-center gap-2">
-            <DollarSign className="w-4 h-4" />
-            Valor Total dos Projetos
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-2xl font-bold text-slate-900">{formatCurrency(totalValue)}</p>
-          <p className="text-xs text-slate-500 mt-1">{partnerProjects.length} projetos</p>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sm font-medium text-slate-600 flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-green-600" />
-            Valor Pago
+            Valor Total Pago
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -47,14 +34,12 @@ export default function PartnerPaymentsSummary({ projects, partnerCompanyId }) {
         <CardHeader className="pb-3">
           <CardTitle className="text-sm font-medium text-slate-600 flex items-center gap-2">
             <TrendingDown className="w-4 h-4 text-orange-600" />
-            A Receber
+            Valor Total a Pagar
           </CardTitle>
         </CardHeader>
         <CardContent>
           <p className="text-2xl font-bold text-orange-600">{formatCurrency(totalPending)}</p>
-          <p className="text-xs text-slate-500 mt-1">
-            {totalValue > 0 ? `${((totalPending / totalValue) * 100).toFixed(1)}% pendente` : "—"}
-          </p>
+          <p className="text-xs text-slate-500 mt-1">{partnerProjects.length} projetos</p>
         </CardContent>
       </Card>
     </div>
