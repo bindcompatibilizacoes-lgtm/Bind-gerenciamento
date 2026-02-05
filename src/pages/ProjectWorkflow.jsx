@@ -60,6 +60,11 @@ export default function ProjectWorkflow() {
   const [selectedStatus, setSelectedStatus] = useState('');
   const queryClient = useQueryClient();
 
+  // Ler parâmetros da URL para destacar disciplina específica
+  const urlParams = new URLSearchParams(window.location.search);
+  const highlightProjectId = urlParams.get('project');
+  const highlightDiscipline = urlParams.get('discipline');
+
   const { data: projects = [] } = useQuery({
     queryKey: ['projects'],
     queryFn: () => base44.entities.Project.list('-created_date'),
@@ -174,8 +179,18 @@ export default function ProjectWorkflow() {
                 {disciplines.length === 0 ? (
                   <p className="text-slate-400 text-sm text-center py-8">Nenhuma disciplina</p>
                 ) : (
-                  disciplines.map((dp, idx) => (
-                    <Card key={`${dp.project.id}-${dp.discipline}-${idx}`} className="p-3 hover:shadow-md transition-shadow border-l-4 border-l-blue-400">
+                  disciplines.map((dp, idx) => {
+                    const isHighlighted = highlightProjectId === dp.project.id && highlightDiscipline === dp.discipline;
+                    
+                    return (
+                    <Card 
+                      key={`${dp.project.id}-${dp.discipline}-${idx}`} 
+                      className={`p-3 hover:shadow-md transition-all border-l-4 ${
+                        isHighlighted 
+                          ? 'border-l-yellow-500 bg-yellow-50 shadow-lg ring-2 ring-yellow-300' 
+                          : 'border-l-blue-400'
+                      }`}
+                    >
                       <div className="mb-2">
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex-1">
@@ -244,7 +259,8 @@ export default function ProjectWorkflow() {
                         </Select>
                       </div>
                     </Card>
-                  ))
+                  );
+                  })
                 )}
               </div>
             </Card>
