@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -56,26 +56,17 @@ export default function Projects() {
   const [search, setSearch] = useState("");
   const [disciplineFilter, setDisciplineFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [currentUser, setCurrentUser] = useState(null);
   const queryClient = useQueryClient();
-
-  useEffect(() => {
-    base44.auth.me().then(user => setCurrentUser(user)).catch(() => {});
-  }, []);
 
   const { data: clients = [] } = useQuery({
     queryKey: ['clients'],
     queryFn: () => base44.entities.Client.list()
   });
 
-  const { data: allProjects = [] } = useQuery({
+  const { data: projects = [] } = useQuery({
     queryKey: ['projects'],
     queryFn: () => base44.entities.Project.list('-created_date')
   });
-
-  const projects = currentUser?.user_type === 'empresa_parceira' && currentUser?.linked_partner_company_id
-    ? allProjects.filter(p => p.partner_company_id === currentUser.linked_partner_company_id)
-    : allProjects;
 
   const { data: professionals = [] } = useQuery({
     queryKey: ['professionals'],

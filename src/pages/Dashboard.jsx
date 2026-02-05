@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
@@ -21,26 +21,17 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 export default function Dashboard() {
   const [showProjectForm, setShowProjectForm] = useState(false);
-  const [currentUser, setCurrentUser] = useState(null);
   const queryClient = useQueryClient();
-
-  useEffect(() => {
-    base44.auth.me().then(user => setCurrentUser(user)).catch(() => {});
-  }, []);
 
   const { data: clients = [] } = useQuery({
     queryKey: ['clients'],
     queryFn: () => base44.entities.Client.list()
   });
 
-  const { data: allProjects = [] } = useQuery({
+  const { data: projects = [] } = useQuery({
     queryKey: ['projects'],
     queryFn: () => base44.entities.Project.list('-created_date')
   });
-
-  const projects = currentUser?.user_type === 'empresa_parceira' && currentUser?.linked_partner_company_id
-    ? allProjects.filter(p => p.partner_company_id === currentUser.linked_partner_company_id)
-    : allProjects;
 
   const { data: professionals = [] } = useQuery({
     queryKey: ['professionals'],
@@ -154,13 +145,11 @@ export default function Dashboard() {
 
         {/* Stats */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          {(currentUser?.user_type === 'diretoria' || !currentUser?.user_type) && (
-            <StatsCard
-              title="Total de clientes"
-              value={clients.length}
-              icon={Users}
-              color="blue" />
-          )}
+          <StatsCard
+            title="Total de clientes"
+            value={clients.length}
+            icon={Users}
+            color="blue" />
 
           <StatsCard
             title="Projetos ativos"
@@ -169,21 +158,18 @@ export default function Dashboard() {
             icon={FolderKanban}
             color="purple" />
 
-          {(currentUser?.user_type !== 'colaborador') && (
-            <StatsCard
-              title="Valor total"
-              value={`R$ ${totalValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`}
-              icon={DollarSign}
-              color="green" />
-          )}
+          <StatsCard
+            title="Valor total"
+            value={`R$ ${totalValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`}
+            icon={DollarSign}
+            color="green" />
 
-          {(currentUser?.user_type === 'diretoria' || !currentUser?.user_type) && (
-            <StatsCard
-              title="Profissionais"
-              value={professionals.length}
-              icon={Building2}
-              color="orange" />
-          )}
+          <StatsCard
+            title="Profissionais"
+            value={professionals.length}
+            icon={Building2}
+            color="orange" />
+
         </div>
 
         {/* Distribuição por Fase */}

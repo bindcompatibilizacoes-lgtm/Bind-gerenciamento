@@ -49,6 +49,7 @@
  */
 import ClientDetails from './pages/ClientDetails';
 import Clients from './pages/Clients';
+import Dashboard from './pages/Dashboard';
 import Employees from './pages/Employees';
 import Financial from './pages/Financial';
 import PartnerCompanies from './pages/PartnerCompanies';
@@ -56,16 +57,16 @@ import Partners from './pages/Partners';
 import PendingApproval from './pages/PendingApproval';
 import Professionals from './pages/Professionals';
 import ProjectDetails from './pages/ProjectDetails';
-import ProjectWorkflow from './pages/ProjectWorkflow';
-import Dashboard from './pages/Dashboard';
 import Projects from './pages/Projects';
 import UserManagement from './pages/UserManagement';
+import ProjectWorkflow from './pages/ProjectWorkflow';
 import __Layout from './Layout.jsx';
 
 
 export const PAGES = {
     "ClientDetails": ClientDetails,
     "Clients": Clients,
+    "Dashboard": Dashboard,
     "Employees": Employees,
     "Financial": Financial,
     "PartnerCompanies": PartnerCompanies,
@@ -73,10 +74,9 @@ export const PAGES = {
     "PendingApproval": PendingApproval,
     "Professionals": Professionals,
     "ProjectDetails": ProjectDetails,
-    "ProjectWorkflow": ProjectWorkflow,
-    "Dashboard": Dashboard,
     "Projects": Projects,
     "UserManagement": UserManagement,
+    "ProjectWorkflow": ProjectWorkflow,
 }
 
 export const pagesConfig = {

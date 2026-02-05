@@ -27,8 +27,6 @@ export default function UserManagement() {
   const [inviteError, setInviteError] = useState("");
   const [approvingUser, setApprovingUser] = useState(null);
   const [selectedRole, setSelectedRole] = useState("user");
-  const [selectedUserType, setSelectedUserType] = useState("colaborador");
-  const [selectedPartnerCompany, setSelectedPartnerCompany] = useState("");
   const [editingUser, setEditingUser] = useState(null);
   const [activeTab, setActiveTab] = useState("users");
   
@@ -50,11 +48,6 @@ export default function UserManagement() {
     }
   });
 
-  const { data: partnerCompanies = [] } = useQuery({
-    queryKey: ['partnerCompanies'],
-    queryFn: () => base44.entities.PartnerCompany.list()
-  });
-
   const deleteUserMutation = useMutation({
     mutationFn: async (userId) => {
       const user = users.find(u => u.id === userId);
@@ -70,23 +63,17 @@ export default function UserManagement() {
   });
 
   const approveUserMutation = useMutation({
-    mutationFn: async ({ userId, role, userType, partnerCompanyId }) => {
+    mutationFn: async ({ userId, role }) => {
       await base44.functions.invoke("setAccessStatus", { userId, status: "approved" });
-      await base44.entities.User.update(userId, { 
-        user_type: userType,
-        linked_partner_company_id: userType === "empresa_parceira" ? partnerCompanyId : null
-      });
       const user = users.find(u => u.id === userId);
       if (user) {
-        await logAction("user_approved", user, { role, userType });
+        await logAction("user_approved", user, { role });
       }
     },
     onSuccess: () => {
       refetch();
       setApprovingUser(null);
       setSelectedRole("user");
-      setSelectedUserType("colaborador");
-      setSelectedPartnerCompany("");
     }
   });
 
@@ -278,7 +265,6 @@ export default function UserManagement() {
                    <TableRow>
                      <TableHead>Usuário</TableHead>
                      <TableHead>Email</TableHead>
-                     <TableHead>Tipo</TableHead>
                      <TableHead>Função</TableHead>
                      <TableHead>Data de cadastro</TableHead>
                      <TableHead className="text-right">Ações</TableHead>
@@ -287,13 +273,13 @@ export default function UserManagement() {
                  <TableBody>
                    {isLoading ? (
                      <TableRow>
-                       <TableCell colSpan={6} className="text-center py-8">
+                       <TableCell colSpan={5} className="text-center py-8">
                          <Loader2 className="w-6 h-6 animate-spin mx-auto text-slate-400" />
                        </TableCell>
                      </TableRow>
                    ) : approvedUsers.length === 0 ? (
                      <TableRow>
-                       <TableCell colSpan={6} className="text-center py-8 text-slate-500">
+                       <TableCell colSpan={5} className="text-center py-8 text-slate-500">
                          Nenhum usuário aprovado
                        </TableCell>
                      </TableRow>
@@ -309,15 +295,6 @@ export default function UserManagement() {
                           </div>
                         </TableCell>
                         <TableCell className="text-slate-600">{user.email}</TableCell>
-                        <TableCell>
-                          <Badge variant="outline" className="border-indigo-600 text-indigo-600">
-                            {user.user_type === 'diretoria' && 'Diretoria'}
-                            {user.user_type === 'colaborador' && 'Colaborador'}
-                            {user.user_type === 'empresa_parceira' && 'Empresa Parceira'}
-                            {user.user_type === 'profissional_parceiro' && 'Profissional Parceiro'}
-                            {!user.user_type && 'Colaborador'}
-                          </Badge>
-                        </TableCell>
                         <TableCell>
                           <Badge 
                             variant="outline" 
@@ -477,8 +454,6 @@ export default function UserManagement() {
          <Dialog open={!!approvingUser} onOpenChange={() => {
            setApprovingUser(null);
            setSelectedRole("user");
-           setSelectedUserType("colaborador");
-           setSelectedPartnerCompany("");
          }}>
            <DialogContent>
              <DialogHeader>
@@ -488,39 +463,6 @@ export default function UserManagement() {
                <p className="text-slate-600">
                  Usuário: <strong>{approvingUser?.full_name || approvingUser?.email}</strong>
                </p>
-
-               <div className="space-y-2">
-                 <Label htmlFor="user-type">Tipo de usuário *</Label>
-                 <Select value={selectedUserType} onValueChange={setSelectedUserType}>
-                   <SelectTrigger>
-                     <SelectValue />
-                   </SelectTrigger>
-                   <SelectContent>
-                     <SelectItem value="diretoria">Diretoria</SelectItem>
-                     <SelectItem value="colaborador">Colaborador</SelectItem>
-                     <SelectItem value="empresa_parceira">Empresa Parceira</SelectItem>
-                     <SelectItem value="profissional_parceiro">Profissional Parceiro</SelectItem>
-                   </SelectContent>
-                 </Select>
-               </div>
-
-               {selectedUserType === "empresa_parceira" && (
-                 <div className="space-y-2">
-                   <Label htmlFor="partner-company">Empresa Parceira *</Label>
-                   <Select value={selectedPartnerCompany} onValueChange={setSelectedPartnerCompany}>
-                     <SelectTrigger>
-                       <SelectValue placeholder="Selecione a empresa" />
-                     </SelectTrigger>
-                     <SelectContent>
-                       {partnerCompanies.map(company => (
-                         <SelectItem key={company.id} value={company.id}>
-                           {company.name}
-                         </SelectItem>
-                       ))}
-                     </SelectContent>
-                   </Select>
-                 </div>
-               )}
 
                <div className="space-y-2">
                  <Label htmlFor="user-role">Definir função do usuário *</Label>
@@ -551,21 +493,14 @@ export default function UserManagement() {
                    onClick={() => {
                      setApprovingUser(null);
                      setSelectedRole("user");
-                     setSelectedUserType("colaborador");
-                     setSelectedPartnerCompany("");
                    }}
                  >
                    Cancelar
                  </Button>
                  <Button
                    className="bg-green-600 hover:bg-green-700"
-                   onClick={() => approvingUser && approveUserMutation.mutate({ 
-                     userId: approvingUser.id, 
-                     role: selectedRole,
-                     userType: selectedUserType,
-                     partnerCompanyId: selectedPartnerCompany
-                   })}
-                   disabled={approveUserMutation.isPending || (selectedUserType === "empresa_parceira" && !selectedPartnerCompany)}
+                   onClick={() => approvingUser && approveUserMutation.mutate({ userId: approvingUser.id, role: selectedRole })}
+                   disabled={approveUserMutation.isPending}
                  >
                    {approveUserMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
                    Aprovar
