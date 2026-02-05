@@ -13,24 +13,18 @@ export default function UserEditForm({ user, onSubmit, onCancel, isLoading }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    // Não enviar campos de perfil, apenas dados básicos
-    const submitData = {
-      full_name: formData.full_name,
-      role: formData.role
-    };
-    onSubmit(submitData);
+    onSubmit(formData);
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="space-y-2">
-        <Label htmlFor="full_name">Nome *</Label>
+        <Label htmlFor="full_name">Nome completo</Label>
         <Input
           id="full_name"
           value={formData.full_name}
           onChange={(e) => setFormData({...formData, full_name: e.target.value})}
           placeholder="Nome completo"
-          required
         />
       </div>
 
@@ -43,7 +37,7 @@ export default function UserEditForm({ user, onSubmit, onCancel, isLoading }) {
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="role">Função *</Label>
+        <Label htmlFor="role">Função no sistema</Label>
         <Select value={formData.role} onValueChange={(value) => setFormData({...formData, role: value})}>
           <SelectTrigger>
             <SelectValue />
@@ -63,6 +57,7 @@ export default function UserEditForm({ user, onSubmit, onCancel, isLoading }) {
             </SelectItem>
           </SelectContent>
         </Select>
+        <p className="text-xs text-slate-500">Use o botão de perfil (escudo) para alterar Diretoria/Colaborador/etc</p>
       </div>
 
       <div className="flex gap-3 justify-end pt-4">
