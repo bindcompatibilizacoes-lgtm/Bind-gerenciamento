@@ -17,17 +17,17 @@ import { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { cn } from "@/lib/utils";
 
-const navItems = [
-{ name: "Início", icon: LayoutDashboard, page: "Dashboard" },
-{ name: "Clientes", icon: Users, page: "Clients" },
-{ name: "Projetos", icon: FolderKanban, page: "Projects" },
-{ name: "Fluxo de Projetos", icon: GitBranch, page: "ProjectWorkflow" },
-{ name: "Profissionais", icon: Building2, page: "Professionals" },
-{ name: "Empresas Parceiras", icon: Building2, page: "PartnerCompanies" },
-{ name: "Sócios", icon: Users, page: "Partners" },
-{ name: "Funcionários", icon: Users, page: "Employees" },
-{ name: "Financeiro", icon: DollarSign, page: "Financial" },
-{ name: "Usuários", icon: UserCog, page: "UserManagement" }];
+const allNavItems = [
+{ name: "Início", icon: LayoutDashboard, page: "Dashboard", allowedTypes: ["diretoria", "colaborador", "empresa_parceira", "profissional_parceiro"] },
+{ name: "Clientes", icon: Users, page: "Clients", allowedTypes: ["diretoria", "colaborador"] },
+{ name: "Projetos", icon: FolderKanban, page: "Projects", allowedTypes: ["diretoria", "empresa_parceira", "profissional_parceiro"] },
+{ name: "Fluxo de Projetos", icon: GitBranch, page: "ProjectWorkflow", allowedTypes: ["diretoria", "colaborador"] },
+{ name: "Profissionais", icon: Building2, page: "Professionals", allowedTypes: ["diretoria"] },
+{ name: "Empresas Parceiras", icon: Building2, page: "PartnerCompanies", allowedTypes: ["diretoria"] },
+{ name: "Sócios", icon: Users, page: "Partners", allowedTypes: ["diretoria"] },
+{ name: "Funcionários", icon: Users, page: "Employees", allowedTypes: ["diretoria"] },
+{ name: "Financeiro", icon: DollarSign, page: "Financial", allowedTypes: ["diretoria"] },
+{ name: "Usuários", icon: UserCog, page: "UserManagement", allowedTypes: ["diretoria"] }];
 
 
 export default function Layout({ children, currentPageName }) {
@@ -57,6 +57,10 @@ export default function Layout({ children, currentPageName }) {
   if (currentPageName === 'PendingApproval') {
     return children;
   }
+
+  // Filtrar itens de navegação baseado no tipo de usuário
+  const userType = currentUser?.user_type || "colaborador";
+  const navItems = allNavItems.filter(item => item.allowedTypes.includes(userType));
 
   return (
     <div className="min-h-screen bg-slate-50 flex">
