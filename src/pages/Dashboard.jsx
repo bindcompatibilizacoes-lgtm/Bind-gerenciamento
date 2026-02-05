@@ -90,8 +90,8 @@ export default function Dashboard() {
     compatibility: 'bg-orange-100 text-orange-800'
   };
   
-  // Organizar disciplinas por status para sincronizar com Fluxo de Projetos
-  const disciplinesByStatus = {
+  // Organizar projetos e disciplinas por status
+  const projectsByStatus = {
     in_progress: [],
     review: [],
     awaiting_interiors: [],
@@ -99,25 +99,40 @@ export default function Dashboard() {
     completed: [],
   };
 
+  const disciplineLabels = {
+    architectural: 'Arquitetônico',
+    structural: 'Estrutural',
+    electrical: 'Elétrico',
+    hydrosanitary: 'Hidrossanitário',
+    fireprotection: 'Prevenção de incêndio',
+    survey: 'Sondagem',
+    lighting: 'Luminotécnico',
+    hvac: 'HVAC',
+    landscaping: 'Paisagismo',
+    foundation: 'Fundação',
+    interiors: 'Interiores',
+  };
+
   projects.forEach(project => {
+    const disciplinesByStatusForProject = {};
+    
     project.discipline_professionals?.forEach(dp => {
       const status = dp.status || 'in_progress';
-      disciplinesByStatus[status].push({
-        ...dp,
-        project: project,
-        projectName: project.name,
+      if (!disciplinesByStatusForProject[status]) {
+        disciplinesByStatusForProject[status] = [];
+      }
+      disciplinesByStatusForProject[status].push(dp);
+    });
+
+    Object.keys(disciplinesByStatusForProject).forEach(status => {
+      projectsByStatus[status].push({
+        id: project.id,
+        name: project.name,
         clientId: project.client_id,
+        disciplines: disciplinesByStatusForProject[status],
       });
     });
   });
-
-  const projectsByStatus = {
-    in_progress: disciplinesByStatus.in_progress,
-    review: disciplinesByStatus.review,
-    awaiting_interiors: disciplinesByStatus.awaiting_interiors,
-    compatibility: disciplinesByStatus.compatibility,
-    completed: disciplinesByStatus.completed,
-  };
 
   const getClientName = (clientId) => {
     const client = clients.find((c) => c.id === clientId);
@@ -238,37 +253,44 @@ export default function Dashboard() {
         {/* Distribuição por Fase */}
         {isDiretoria && <ProjectDistributionChart projects={projects} clients={clients} />}
         
-        {/* Disciplinas por Status */}
+        {/* Projetos e Disciplinas por Status */}
         <div className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {Object.entries(projectsByStatus).map(([status, disciplines]) => (
-            <Link key={status} to={createPageUrl('ProjectWorkflow')}>
-              <Card className="p-4 hover:shadow-lg transition-shadow cursor-pointer">
+          {Object.entries(projectsByStatus).map(([status, statusProjects]) => {
+            const totalDisciplines = statusProjects.reduce((sum, p) => sum + p.disciplines.length, 0);
+            
+            return (
+              <Card key={status} className="p-4">
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="font-semibold text-slate-900">{statusLabels[status]}</h3>
                   <Badge className={statusColors[status]}>
-                    {disciplines.length}
+                    {totalDisciplines}
                   </Badge>
                 </div>
-                {disciplines.length > 0 ? (
-                  <div className="space-y-2">
-                    {disciplines.slice(0, 3).map((dp, idx) => (
-                      <div key={idx} className="text-sm p-2 bg-slate-50 rounded">
-                        <p className="font-medium text-slate-900">{dp.projectName}</p>
-                        <p className="text-xs text-slate-600">{getClientName(dp.clientId)}</p>
+                {statusProjects.length > 0 ? (
+                  <div className="space-y-3 max-h-64 overflow-y-auto">
+                    {statusProjects.map(project => (
+                      <div key={project.id} className="bg-slate-50 rounded p-2">
+                        <p className="font-medium text-slate-900 text-sm mb-1">{project.name}</p>
+                        <div className="space-y-1 ml-2">
+                          {project.disciplines.map((dp, idx) => (
+                            <Link 
+                              key={idx}
+                              to={`${createPageUrl('ProjectWorkflow')}?project=${project.id}&discipline=${dp.discipline}`}
+                              className="block text-xs text-slate-600 hover:text-slate-900 hover:underline"
+                            >
+                              - {disciplineLabels[dp.discipline] || dp.discipline}
+                            </Link>
+                          ))}
+                        </div>
                       </div>
                     ))}
-                    {disciplines.length > 3 && (
-                      <p className="text-xs text-slate-500 text-center">
-                        +{disciplines.length - 3} disciplinas
-                      </p>
-                    )}
                   </div>
                 ) : (
-                  <p className="text-sm text-slate-500">Nenhuma disciplina</p>
+                  <p className="text-sm text-slate-500">Nenhum projeto</p>
                 )}
               </Card>
-            </Link>
-          ))}
+            );
+          })}
         </div>
       </div>
 
