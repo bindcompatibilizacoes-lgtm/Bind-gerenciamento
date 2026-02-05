@@ -34,6 +34,16 @@ export default function UserRoleForm({ user, onSubmit, onCancel, isLoading }) {
     if (formData.user_role !== "Profissional parceiro") {
       submitData.partner_professional_id = null;
     }
+
+    // Validar campos obrigatórios
+    if (formData.user_role === "Empresa parceira" && !submitData.partner_company_id) {
+      alert("Selecione a empresa parceira vinculada");
+      return;
+    }
+    if (formData.user_role === "Profissional parceiro" && !submitData.partner_professional_id) {
+      alert("Selecione o profissional vinculado");
+      return;
+    }
     
     onSubmit(submitData);
   };
