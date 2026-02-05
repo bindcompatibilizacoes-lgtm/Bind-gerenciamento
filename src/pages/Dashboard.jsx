@@ -64,6 +64,30 @@ export default function Dashboard() {
   const totalValue = projects.reduce((sum, p) => sum + (p.project_value || 0), 0);
   const activeProjects = projects.filter((p) => p.status === "in_progress").length;
   const completedProjects = projects.filter((p) => p.status === "completed").length;
+  
+  const statusLabels = {
+    in_progress: 'Andamento',
+    completed: 'Finalizado',
+    review: 'Revisão',
+    awaiting_interiors: 'Aguardando Interiores',
+    compatibility: 'Em compatibilização'
+  };
+  
+  const statusColors = {
+    in_progress: 'bg-blue-100 text-blue-800',
+    completed: 'bg-green-100 text-green-800',
+    review: 'bg-yellow-100 text-yellow-800',
+    awaiting_interiors: 'bg-purple-100 text-purple-800',
+    compatibility: 'bg-orange-100 text-orange-800'
+  };
+  
+  const projectsByStatus = {
+    in_progress: projects.filter(p => p.status === 'in_progress'),
+    review: projects.filter(p => p.status === 'review'),
+    awaiting_interiors: projects.filter(p => p.status === 'awaiting_interiors'),
+    compatibility: projects.filter(p => p.status === 'compatibility'),
+    completed: projects.filter(p => p.status === 'completed'),
+  };
 
   const getClientName = (clientId) => {
     const client = clients.find((c) => c.id === clientId);
@@ -150,6 +174,37 @@ export default function Dashboard() {
 
         {/* Distribuição por Fase */}
         <ProjectDistributionChart projects={projects} clients={clients} />
+        
+        {/* Projetos por Status */}
+        <div className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {Object.entries(projectsByStatus).map(([status, statusProjects]) => (
+            <Card key={status} className="p-4">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="font-semibold text-slate-900">{statusLabels[status]}</h3>
+                <Badge className={statusColors[status]}>
+                  {statusProjects.length}
+                </Badge>
+              </div>
+              {statusProjects.length > 0 ? (
+                <div className="space-y-2">
+                  {statusProjects.slice(0, 3).map(project => (
+                    <div key={project.id} className="text-sm p-2 bg-slate-50 rounded">
+                      <p className="font-medium text-slate-900">{project.name}</p>
+                      <p className="text-xs text-slate-600">{getClientName(project.client_id)}</p>
+                    </div>
+                  ))}
+                  {statusProjects.length > 3 && (
+                    <p className="text-xs text-slate-500 text-center">
+                      +{statusProjects.length - 3} projetos
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <p className="text-sm text-slate-500">Nenhum projeto</p>
+              )}
+            </Card>
+          ))}
+        </div>
       </div>
 
       {/* New Project Dialog */}
