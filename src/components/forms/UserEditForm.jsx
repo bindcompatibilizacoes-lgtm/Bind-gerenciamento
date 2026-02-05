@@ -8,13 +8,17 @@ import { Shield, ShieldCheck, Loader2 } from "lucide-react";
 export default function UserEditForm({ user, onSubmit, onCancel, isLoading }) {
   const [formData, setFormData] = useState({
     full_name: user?.full_name || "",
-    email: user?.email || "",
     role: user?.role || "user"
   });
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    onSubmit(formData);
+    // Não enviar campos de perfil, apenas dados básicos
+    const submitData = {
+      full_name: formData.full_name,
+      role: formData.role
+    };
+    onSubmit(submitData);
   };
 
   return (
@@ -31,16 +35,10 @@ export default function UserEditForm({ user, onSubmit, onCancel, isLoading }) {
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="email">Email *</Label>
-        <Input
-          id="email"
-          type="email"
-          value={formData.email}
-          onChange={(e) => setFormData({...formData, email: e.target.value})}
-          placeholder="usuario@exemplo.com"
-          disabled
-          className="bg-slate-100 cursor-not-allowed"
-        />
+        <Label>Email</Label>
+        <div className="px-3 py-2 bg-slate-100 border rounded-md text-slate-600">
+          {user?.email}
+        </div>
         <p className="text-xs text-slate-500">Email não pode ser alterado</p>
       </div>
 
