@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 const allNavItems = [
 { name: "Início", icon: LayoutDashboard, page: "Dashboard", allowedTypes: ["diretoria", "colaborador", "empresa_parceira", "profissional_parceiro"] },
 { name: "Clientes", icon: Users, page: "Clients", allowedTypes: ["diretoria", "colaborador"] },
-{ name: "Projetos", icon: FolderKanban, page: "Projects", allowedTypes: ["diretoria", "empresa_parceira", "profissional_parceiro"] },
+{ name: "Projetos", icon: FolderKanban, page: "Projects", allowedTypes: ["diretoria", "empresa_parceira"] },
 { name: "Fluxo de Projetos", icon: GitBranch, page: "ProjectWorkflow", allowedTypes: ["diretoria", "colaborador"] },
 { name: "Profissionais", icon: Building2, page: "Professionals", allowedTypes: ["diretoria"] },
 { name: "Empresas Parceiras", icon: Building2, page: "PartnerCompanies", allowedTypes: ["diretoria"] },
