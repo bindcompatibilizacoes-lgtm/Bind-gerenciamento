@@ -54,6 +54,7 @@ const disciplineLabels = {
 export default function ProjectWorkflow() {
   const [editingDiscipline, setEditingDiscipline] = useState(null);
   const [disciplineDates, setDisciplineDates] = useState({});
+  const [selectedStatus, setSelectedStatus] = useState('');
   const queryClient = useQueryClient();
 
   const { data: projects = [] } = useQuery({
@@ -88,6 +89,7 @@ export default function ProjectWorkflow() {
           ...dp,
           start_date: disciplineDates.start_date || dp.start_date,
           completion_date: disciplineDates.completion_date || dp.completion_date,
+          status: selectedStatus || dp.status || 'in_progress',
         };
       }
       return dp;
@@ -95,6 +97,23 @@ export default function ProjectWorkflow() {
 
     updateProjectMutation.mutate({
       id: editingDiscipline.project.id,
+      data: { discipline_professionals: updatedDisciplines }
+    });
+  };
+
+  const handleDisciplineStatusChange = (project, discipline, newStatus) => {
+    const updatedDisciplines = project.discipline_professionals.map(dp => {
+      if (dp.discipline === discipline) {
+        return {
+          ...dp,
+          status: newStatus,
+        };
+      }
+      return dp;
+    });
+
+    updateProjectMutation.mutate({
+      id: project.id,
       data: { discipline_professionals: updatedDisciplines }
     });
   };
@@ -107,13 +126,26 @@ export default function ProjectWorkflow() {
     return professionals.find(p => p.id === professionalId)?.name || '-';
   };
 
-  const projectsByStatus = {
-    in_progress: projects.filter(p => p.status === 'in_progress'),
-    review: projects.filter(p => p.status === 'review'),
-    awaiting_interiors: projects.filter(p => p.status === 'awaiting_interiors'),
-    compatibility: projects.filter(p => p.status === 'compatibility'),
-    completed: projects.filter(p => p.status === 'completed'),
+  // Organizar disciplinas por status
+  const disciplinesByStatus = {
+    in_progress: [],
+    review: [],
+    awaiting_interiors: [],
+    compatibility: [],
+    completed: [],
   };
+
+  projects.forEach(project => {
+    project.discipline_professionals?.forEach(dp => {
+      const status = dp.status || 'in_progress';
+      disciplinesByStatus[status].push({
+        ...dp,
+        project: project,
+        projectName: project.name,
+        clientId: project.client_id,
+      });
+    });
+  });
 
   return (
     <div className="p-6 space-y-6">
@@ -123,78 +155,91 @@ export default function ProjectWorkflow() {
       </div>
 
       <div className="flex gap-6 overflow-x-auto pb-4">
-        {Object.entries(projectsByStatus).map(([status, statusProjects]) => (
+        {Object.entries(disciplinesByStatus).map(([status, disciplines]) => (
           <div key={status} className="flex-shrink-0 w-80">
             <Card className="h-full">
               <div className="p-4 border-b bg-slate-50">
                 <div className="flex items-center justify-between">
                   <h3 className="font-semibold text-slate-900">{statusLabels[status]}</h3>
                   <Badge className={statusColors[status]}>
-                    {statusProjects.length}
+                    {disciplines.length}
                   </Badge>
                 </div>
               </div>
 
               <div className="p-3 space-y-3 max-h-[calc(100vh-280px)] overflow-y-auto">
-                {statusProjects.length === 0 ? (
-                  <p className="text-slate-400 text-sm text-center py-8">Nenhum projeto</p>
+                {disciplines.length === 0 ? (
+                  <p className="text-slate-400 text-sm text-center py-8">Nenhuma disciplina</p>
                 ) : (
-                  statusProjects.map(project => (
-                    <Card key={project.id} className="p-3 hover:shadow-md transition-shadow border-l-4 border-l-slate-300">
+                  disciplines.map((dp, idx) => (
+                    <Card key={`${dp.project.id}-${dp.discipline}-${idx}`} className="p-3 hover:shadow-md transition-shadow border-l-4 border-l-blue-400">
                       <div className="mb-2">
                         <div className="flex items-start justify-between gap-2">
-                          <h4 className="font-semibold text-sm text-slate-900 flex-1">{project.name}</h4>
-                          <Link to={createPageUrl('ProjectDetails') + `?id=${project.id}`}>
-                            <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
-                              <Eye className="w-3 h-3" />
+                          <div className="flex-1">
+                            <Badge variant="outline" className="text-xs font-medium mb-1">
+                              {disciplineLabels[dp.discipline] || dp.discipline}
+                            </Badge>
+                            <h4 className="font-semibold text-xs text-slate-900 mt-1">{dp.projectName}</h4>
+                            <p className="text-xs text-slate-500">{getClientName(dp.clientId)}</p>
+                          </div>
+                          <div className="flex gap-1">
+                            <Link to={createPageUrl('ProjectDetails') + `?id=${dp.project.id}`}>
+                              <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
+                                <Eye className="w-3 h-3" />
+                              </Button>
+                            </Link>
+                            <Button 
+                              variant="ghost" 
+                              size="sm"
+                              className="h-6 w-6 p-0"
+                              onClick={() => {
+                                setEditingDiscipline({ project: dp.project, discipline: dp.discipline, data: dp });
+                                setSelectedStatus(dp.status || 'in_progress');
+                                setDisciplineDates({
+                                  start_date: dp.start_date || '',
+                                  completion_date: dp.completion_date || ''
+                                });
+                              }}
+                            >
+                              <Edit className="w-3 h-3 text-slate-500" />
                             </Button>
-                          </Link>
+                          </div>
                         </div>
-                        <p className="text-xs text-slate-500 mt-1">{getClientName(project.client_id)}</p>
                       </div>
 
-                      {project.discipline_professionals?.length > 0 ? (
-                        <div className="space-y-2 mt-3 pt-2 border-t">
-                          {project.discipline_professionals.map((dp, idx) => (
-                            <div key={idx} className="bg-slate-50 rounded-lg p-2 hover:bg-slate-100 transition-colors">
-                              <div className="flex items-center justify-between mb-1">
-                                <Badge variant="outline" className="text-xs font-medium">
-                                  {disciplineLabels[dp.discipline] || dp.discipline}
-                                </Badge>
-                                <Button 
-                                  variant="ghost" 
-                                  size="sm"
-                                  className="h-5 w-5 p-0"
-                                  onClick={() => {
-                                    setEditingDiscipline({ project, discipline: dp.discipline, data: dp });
-                                    setDisciplineDates({
-                                      start_date: dp.start_date || '',
-                                      completion_date: dp.completion_date || ''
-                                    });
-                                  }}
-                                >
-                                  <Calendar className="w-3 h-3 text-slate-500" />
-                                </Button>
-                              </div>
-                              <p className="text-xs text-slate-600">
-                                {getProfessionalName(dp.professional_id)}
-                              </p>
-                              {(dp.start_date || dp.completion_date) && (
-                                <div className="text-xs text-slate-500 mt-1 space-y-0.5">
-                                  {dp.start_date && (
-                                    <div>Início: {format(new Date(dp.start_date), 'dd/MM/yyyy')}</div>
-                                  )}
-                                  {dp.completion_date && (
-                                    <div>Conclusão: {format(new Date(dp.completion_date), 'dd/MM/yyyy')}</div>
-                                  )}
-                                </div>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="text-xs text-slate-400 mt-2">Sem disciplinas</p>
-                      )}
+                      <div className="space-y-1 mt-2 pt-2 border-t">
+                        <p className="text-xs text-slate-600">
+                          {getProfessionalName(dp.professional_id)}
+                        </p>
+                        {(dp.start_date || dp.completion_date) && (
+                          <div className="text-xs text-slate-500 space-y-0.5">
+                            {dp.start_date && (
+                              <div>Início: {format(new Date(dp.start_date), 'dd/MM/yyyy')}</div>
+                            )}
+                            {dp.completion_date && (
+                              <div>Fim: {format(new Date(dp.completion_date), 'dd/MM/yyyy')}</div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="mt-2">
+                        <Select 
+                          value={dp.status || 'in_progress'} 
+                          onValueChange={(newStatus) => handleDisciplineStatusChange(dp.project, dp.discipline, newStatus)}
+                        >
+                          <SelectTrigger className="h-7 text-xs">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="in_progress">Andamento</SelectItem>
+                            <SelectItem value="review">Revisão</SelectItem>
+                            <SelectItem value="awaiting_interiors">Aguardando Interiores</SelectItem>
+                            <SelectItem value="compatibility">Em compatibilização</SelectItem>
+                            <SelectItem value="completed">Finalizado</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
                     </Card>
                   ))
                 )}
@@ -207,7 +252,7 @@ export default function ProjectWorkflow() {
       <Dialog open={!!editingDiscipline} onOpenChange={() => setEditingDiscipline(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Editar Datas da Disciplina</DialogTitle>
+            <DialogTitle>Editar Disciplina</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4 mt-4">
@@ -216,6 +261,22 @@ export default function ProjectWorkflow() {
               <p className="text-sm text-slate-600">
                 {disciplineLabels[editingDiscipline?.discipline] || editingDiscipline?.discipline}
               </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Status</Label>
+              <Select value={selectedStatus} onValueChange={setSelectedStatus}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="in_progress">Andamento</SelectItem>
+                  <SelectItem value="review">Revisão</SelectItem>
+                  <SelectItem value="awaiting_interiors">Aguardando Interiores</SelectItem>
+                  <SelectItem value="compatibility">Em compatibilização</SelectItem>
+                  <SelectItem value="completed">Finalizado</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="space-y-2">
