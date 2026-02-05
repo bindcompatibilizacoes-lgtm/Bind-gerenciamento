@@ -43,12 +43,15 @@ const statusColors = {
 const disciplineLabels = {
   architecture: 'Arquitetura',
   structure: 'Estrutura',
+  structural: 'Estrutural',
   electrical: 'Elétrica',
   hydraulic: 'Hidráulica',
+  hydrosanitary: 'Hidrossanitário',
   hvac: 'HVAC',
   gas: 'Gás',
   fire: 'Incêndio',
-  interiors: 'Interiores'
+  interiors: 'Interiores',
+  survey: 'Levantamento'
 };
 
 export default function ProjectWorkflow() {
