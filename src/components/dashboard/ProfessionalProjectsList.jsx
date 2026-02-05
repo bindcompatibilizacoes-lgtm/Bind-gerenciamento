@@ -14,6 +14,10 @@ export default function ProfessionalProjectsList({ projects, professionalId, cli
     return client?.name || "—";
   };
 
+  const getProfessionalDiscipline = (project) => {
+    return project.discipline_professionals?.find(dp => dp.professional_id === professionalId);
+  };
+
   const getDeadlineStatus = (deadline) => {
     if (!deadline) return { text: "Sem prazo", color: "bg-slate-100 text-slate-700" };
     
@@ -32,12 +36,19 @@ export default function ProfessionalProjectsList({ projects, professionalId, cli
     }
   };
 
-  const statusLabels = {
-    in_progress: 'Em Andamento',
-    completed: 'Finalizado',
-    review: 'Em Revisão',
-    awaiting_interiors: 'Aguardando Interiores',
-    compatibility: 'Em Compatibilização'
+  const disciplineStatusLabels = {
+    in_progress: 'Em andamento',
+    waiting_info: 'Aguardando informações',
+    completed: 'Concluído'
+  };
+
+  const disciplineLabels = {
+    architecture: "Arquitetura",
+    structural: "Estrutural",
+    hydrosanitary: "Hidrossanitário",
+    electrical: "Elétrico",
+    survey: "Sondagem",
+    topography: "Topografia"
   };
 
   return (
@@ -51,7 +62,10 @@ export default function ProfessionalProjectsList({ projects, professionalId, cli
         ) : (
           <div className="space-y-3">
             {professionalProjects.map((project) => {
-              const deadlineStatus = getDeadlineStatus(project.deadline);
+              const discipline = getProfessionalDiscipline(project);
+              const deadline = discipline?.completion_date || project.deadline;
+              const startDate = discipline?.start_date || project.start_date;
+              const deadlineStatus = getDeadlineStatus(deadline);
               
               return (
                 <div key={project.id} className="border border-slate-200 rounded-lg p-4 space-y-3">
@@ -59,39 +73,46 @@ export default function ProfessionalProjectsList({ projects, professionalId, cli
                     <div className="flex-1">
                       <h4 className="font-semibold text-slate-900">{project.name}</h4>
                       <p className="text-sm text-slate-600">{getClientName(project.client_id)}</p>
+                      {discipline?.discipline && (
+                        <p className="text-xs text-slate-500 mt-1">
+                          {disciplineLabels[discipline.discipline]}
+                        </p>
+                      )}
                     </div>
-                    <Badge className="bg-blue-100 text-blue-700 border-0 text-xs">
-                      {statusLabels[project.status]}
-                    </Badge>
+                    {discipline?.status && (
+                      <Badge className="bg-blue-100 text-blue-700 border-0 text-xs">
+                        {disciplineStatusLabels[discipline.status] || discipline.status}
+                      </Badge>
+                    )}
                   </div>
 
                   <div className="grid grid-cols-2 gap-3 text-sm">
-                    {project.start_date && (
+                    {startDate && (
                       <div className="flex items-center gap-2 text-slate-600">
                         <Calendar className="w-4 h-4" />
                         <div>
                           <p className="text-xs text-slate-500">Início</p>
                           <p className="font-medium">
-                            {format(new Date(project.start_date), "dd/MM/yyyy")}
+                            {format(new Date(startDate), "dd/MM/yyyy")}
                           </p>
                         </div>
                       </div>
                     )}
                     
-                    {project.deadline && (
+                    {deadline && (
                       <div className="flex items-center gap-2 text-slate-600">
                         <Clock className="w-4 h-4" />
                         <div>
-                          <p className="text-xs text-slate-500">Entrega</p>
+                          <p className="text-xs text-slate-500">Conclusão</p>
                           <p className="font-medium">
-                            {format(new Date(project.deadline), "dd/MM/yyyy")}
+                            {format(new Date(deadline), "dd/MM/yyyy")}
                           </p>
                         </div>
                       </div>
                     )}
                   </div>
 
-                  {project.deadline && (
+                  {deadline && (
                     <div className="pt-2 border-t border-slate-200">
                       <Badge className={`${deadlineStatus.color} border-0 text-xs`}>
                         {deadlineStatus.text}
