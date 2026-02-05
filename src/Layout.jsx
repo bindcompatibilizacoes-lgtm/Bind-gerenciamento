@@ -8,6 +8,7 @@ import {
   Building2,
   DollarSign,
   UserCog,
+  GitBranch,
   Menu,
   X,
   LogOut } from
@@ -20,6 +21,7 @@ const navItems = [
 { name: "Início", icon: LayoutDashboard, page: "Dashboard" },
 { name: "Clientes", icon: Users, page: "Clients" },
 { name: "Projetos", icon: FolderKanban, page: "Projects" },
+{ name: "Fluxo de Projetos", icon: GitBranch, page: "ProjectWorkflow" },
 { name: "Profissionais", icon: Building2, page: "Professionals" },
 { name: "Empresas Parceiras", icon: Building2, page: "PartnerCompanies" },
 { name: "Sócios", icon: Users, page: "Partners" },
