@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
@@ -17,11 +17,18 @@ import { createPageUrl } from "@/utils";
 import StatsCard from "@/components/dashboard/StatsCard";
 import ProjectForm from "@/components/forms/ProjectForm";
 import ProjectDistributionChart from "@/components/dashboard/ProjectDistributionChart";
+import PartnerPaymentsSummary from "@/components/dashboard/PartnerPaymentsSummary";
+import ProfessionalPaymentsSummary from "@/components/dashboard/ProfessionalPaymentsSummary";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 export default function Dashboard() {
   const [showProjectForm, setShowProjectForm] = useState(false);
+  const [currentUser, setCurrentUser] = useState(null);
   const queryClient = useQueryClient();
+
+  useEffect(() => {
+    base44.auth.me().then(user => setCurrentUser(user)).catch(() => {});
+  }, []);
 
   const { data: clients = [] } = useQuery({
     queryKey: ['clients'],
@@ -125,6 +132,21 @@ export default function Dashboard() {
   };
 
   const duePayments = getDuePayments();
+  
+  const userType = currentUser?.user_type || "colaborador";
+  const isDiretoria = userType === "diretoria";
+  const showFinancials = isDiretoria;
+  const isPartnerCompany = userType === "empresa_parceira";
+  const isProfessional = userType === "profissional_parceiro";
+  const partnerCompanyId = currentUser?.partner_company_id;
+  const professionalId = currentUser?.professional_id;
+
+  // Filtrar projetos para parceiros
+  const userProjects = isPartnerCompany 
+    ? projects.filter(p => p.partner_company_id === partnerCompanyId)
+    : isProfessional
+    ? projects.filter(p => p.discipline_professionals?.some(dp => dp.professional_id === professionalId))
+    : projects;
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -135,10 +157,12 @@ export default function Dashboard() {
             <h1 className="text-2xl font-semibold text-slate-900">Início</h1>
             <p className="text-slate-500 mt-1">Visão geral dos seus projetos</p>
           </div>
-          <Button onClick={() => setShowProjectForm(true)} className="gap-2">
-            <Plus className="w-4 h-4" />
-            Novo projeto
-          </Button>
+          {isDiretoria && (
+            <Button onClick={() => setShowProjectForm(true)} className="gap-2">
+              <Plus className="w-4 h-4" />
+              Novo projeto
+            </Button>
+          )}
         </div>
 
 
@@ -158,22 +182,35 @@ export default function Dashboard() {
             icon={FolderKanban}
             color="purple" />
 
-          <StatsCard
-            title="Valor total"
-            value={`R$ ${totalValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`}
-            icon={DollarSign}
-            color="green" />
+          {showFinancials && (
+            <>
+              <StatsCard
+                title="Valor total"
+                value={`R$ ${totalValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`}
+                icon={DollarSign}
+                color="green" />
 
-          <StatsCard
-            title="Profissionais"
-            value={professionals.length}
-            icon={Building2}
-            color="orange" />
-
+              <StatsCard
+                title="Profissionais"
+                value={professionals.length}
+                icon={Building2}
+                color="orange" />
+            </>
+          )}
         </div>
 
+        {/* Summary para Empresa Parceira */}
+        {isPartnerCompany && partnerCompanyId && (
+          <PartnerPaymentsSummary projects={userProjects} partnerCompanyId={partnerCompanyId} />
+        )}
+
+        {/* Summary para Profissional Parceiro */}
+        {isProfessional && professionalId && (
+          <ProfessionalPaymentsSummary projects={userProjects} professionalId={professionalId} />
+        )}
+
         {/* Distribuição por Fase */}
-        <ProjectDistributionChart projects={projects} clients={clients} />
+        {isDiretoria && <ProjectDistributionChart projects={projects} clients={clients} />}
         
         {/* Projetos por Status */}
         <div className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

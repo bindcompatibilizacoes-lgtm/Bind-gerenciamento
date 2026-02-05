@@ -57,9 +57,9 @@ import Partners from './pages/Partners';
 import PendingApproval from './pages/PendingApproval';
 import Professionals from './pages/Professionals';
 import ProjectDetails from './pages/ProjectDetails';
+import ProjectWorkflow from './pages/ProjectWorkflow';
 import Projects from './pages/Projects';
 import UserManagement from './pages/UserManagement';
-import ProjectWorkflow from './pages/ProjectWorkflow';
 import __Layout from './Layout.jsx';
 
 
@@ -74,9 +74,9 @@ export const PAGES = {
     "PendingApproval": PendingApproval,
     "Professionals": Professionals,
     "ProjectDetails": ProjectDetails,
+    "ProjectWorkflow": ProjectWorkflow,
     "Projects": Projects,
     "UserManagement": UserManagement,
-    "ProjectWorkflow": ProjectWorkflow,
 }
 
 export const pagesConfig = {

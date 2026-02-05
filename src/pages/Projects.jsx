@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -56,7 +56,12 @@ export default function Projects() {
   const [search, setSearch] = useState("");
   const [disciplineFilter, setDisciplineFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [currentUser, setCurrentUser] = useState(null);
   const queryClient = useQueryClient();
+
+  useEffect(() => {
+    base44.auth.me().then(user => setCurrentUser(user)).catch(() => {});
+  }, []);
 
   const { data: clients = [] } = useQuery({
     queryKey: ['clients'],
@@ -112,7 +117,20 @@ export default function Projects() {
     return professional?.name || "—";
   };
 
+  const userType = currentUser?.user_type || "colaborador";
+  const partnerCompanyId = currentUser?.partner_company_id;
+  const professionalId = currentUser?.professional_id;
+
   const filteredProjects = projects.filter(project => {
+    // Filtro por tipo de usuário
+    if (userType === "empresa_parceira" && partnerCompanyId) {
+      if (project.partner_company_id !== partnerCompanyId) return false;
+    }
+    if (userType === "profissional_parceiro" && professionalId) {
+      const hasProfessional = project.discipline_professionals?.some(dp => dp.professional_id === professionalId);
+      if (!hasProfessional) return false;
+    }
+
     const matchesSearch = project.name?.toLowerCase().includes(search.toLowerCase()) ||
       getClientName(project.client_id).toLowerCase().includes(search.toLowerCase());
     const matchesDiscipline = disciplineFilter === "all" || 
@@ -154,12 +172,14 @@ export default function Projects() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
           <div>
             <h1 className="text-2xl font-semibold text-slate-900">Projetos</h1>
-            <p className="text-slate-500 mt-1">{projects.length} projetos no total</p>
+            <p className="text-slate-500 mt-1">{filteredProjects.length} projetos {userType !== "diretoria" ? "atribuídos" : "no total"}</p>
           </div>
-          <Button onClick={() => setShowForm(true)} className="gap-2">
-            <Plus className="w-4 h-4" />
-            Novo projeto
-          </Button>
+          {userType === "diretoria" && (
+            <Button onClick={() => setShowForm(true)} className="gap-2">
+              <Plus className="w-4 h-4" />
+              Novo projeto
+            </Button>
+          )}
         </div>
 
         {/* Filters */}
