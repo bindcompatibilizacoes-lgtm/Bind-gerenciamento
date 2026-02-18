@@ -271,25 +271,20 @@ export default function Projects() {
                 <TableRow className="bg-slate-50">
                   <TableHead className="font-semibold">Código</TableHead>
                   <TableHead className="font-semibold">Projeto</TableHead>
-                  <TableHead className="font-semibold">Cliente</TableHead>
-                  <TableHead className="font-semibold">Disciplina</TableHead>
                   <TableHead className="font-semibold">Profissional</TableHead>
                   <TableHead className="font-semibold">Status</TableHead>
                   <TableHead className="font-semibold text-right">Valor</TableHead>
                   <TableHead className="font-semibold text-right">Custo Prof.</TableHead>
                   <TableHead className="font-semibold text-right">Margem</TableHead>
-                  <TableHead className="font-semibold text-right">Pago Prof.</TableHead>
-                  <TableHead className="font-semibold text-right">A Pagar Prof.</TableHead>
-                  <TableHead className="font-semibold text-right">Recebido</TableHead>
-                  <TableHead className="font-semibold text-right">A Receber</TableHead>
-                  <TableHead className="font-semibold">Prazo</TableHead>
+                  <TableHead className="font-semibold text-right">Pago</TableHead>
+                  <TableHead className="font-semibold text-right">A Pagar</TableHead>
                   <TableHead className="font-semibold text-center">Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {sortedProjects.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={15} className="text-center py-8 text-slate-500">
+                    <TableCell colSpan={10} className="text-center py-8 text-slate-500">
                       Nenhum projeto encontrado
                     </TableCell>
                   </TableRow>
@@ -302,61 +297,44 @@ export default function Projects() {
                           {clientCode ? `#${clientCode}` : "—"}
                         </TableCell>
                         <TableCell className="font-medium">
-                        <Link 
-                          to={createPageUrl("ProjectDetails") + `?id=${project.id}`}
-                          className="text-blue-600 hover:text-blue-800 hover:underline"
-                        >
-                          {project.name}
-                        </Link>
-                      </TableCell>
-                      <TableCell>{getClientName(project.client_id)}</TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap gap-1">
-                          {project.discipline_professionals?.map((dp, idx) => (
-                            <span key={idx} className="text-xs px-2 py-1 rounded-md bg-slate-100 text-slate-700">
-                              {disciplineLabels[dp.discipline]}
-                            </span>
-                          )) || "—"}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-sm">
-                        <div className="space-y-1">
-                          {project.discipline_professionals?.map((dp, idx) => (
-                            <div key={idx} className="text-xs">
-                              <span className="font-medium">{disciplineLabels[dp.discipline]}:</span>{" "}
-                              {getProfessionalName(dp.professional_id)}
-                            </div>
-                          )) || "—"}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge className={`${statusColors[project.status]} border-0 text-xs`}>
-                          {statusLabels[project.status]}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right font-medium">
-                        {formatCurrency(project.project_value)}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {formatCurrency(project.professional_cost)}
-                      </TableCell>
-                      <TableCell className="text-right font-medium text-green-700">
-                        {formatCurrency(calculateBalance(project))}
-                      </TableCell>
-                      <TableCell className="text-right text-blue-600">
-                        {formatCurrency(project.paid_to_professional)}
-                      </TableCell>
-                      <TableCell className="text-right font-medium text-red-600">
-                        {formatCurrency(calculatePendingToProfessional(project))}
-                      </TableCell>
-                      <TableCell className="text-right text-green-600">
-                        {formatCurrency(project.received_from_client)}
-                      </TableCell>
-                      <TableCell className="text-right font-medium text-orange-600">
-                        {formatCurrency(calculatePendingFromClient(project))}
-                      </TableCell>
-                      <TableCell className="text-sm">{formatDate(project.deadline)}</TableCell>
-                      <TableCell>
+                          <Link 
+                            to={createPageUrl("ProjectDetails") + `?id=${project.id}`}
+                            className="text-blue-600 hover:text-blue-800 hover:underline"
+                          >
+                            {project.name}
+                          </Link>
+                        </TableCell>
+                        <TableCell className="text-sm">
+                          <div className="space-y-1">
+                            {project.discipline_professionals?.map((dp, idx) => (
+                              <div key={idx} className="text-xs">
+                                <span className="font-medium">{disciplineLabels[dp.discipline]}:</span>{" "}
+                                {getProfessionalName(dp.professional_id)}
+                              </div>
+                            )) || "—"}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge className={`${statusColors[project.status]} border-0 text-xs`}>
+                            {statusLabels[project.status]}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-right font-medium">
+                          {formatCurrency(project.project_value)}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {formatCurrency(project.professional_cost)}
+                        </TableCell>
+                        <TableCell className="text-right font-medium text-green-700">
+                          {formatCurrency(calculateBalance(project))}
+                        </TableCell>
+                        <TableCell className="text-right text-blue-600">
+                          {formatCurrency(project.paid_to_professional)}
+                        </TableCell>
+                        <TableCell className="text-right font-medium text-red-600">
+                          {formatCurrency(calculatePendingToProfessional(project))}
+                        </TableCell>
+                        <TableCell>
                         {userType === "diretoria" && (
                           <div className="flex items-center justify-center gap-1">
                             <Button
