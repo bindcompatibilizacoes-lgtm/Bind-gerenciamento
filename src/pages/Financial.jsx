@@ -53,12 +53,7 @@ export default function FinancialPage() {
     queryFn: () => base44.entities.Project.list(),
   });
 
-  const [clientSortBy, setClientSortBy] = useState("-client_code");
 
-  const { data: clients = [] } = useQuery({
-    queryKey: ['clients', clientSortBy],
-    queryFn: () => base44.entities.Client.list(clientSortBy),
-  });
 
   const { data: professionals = [] } = useQuery({
     queryKey: ['professionals'],
