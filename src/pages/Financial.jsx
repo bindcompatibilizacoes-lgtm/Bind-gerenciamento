@@ -14,6 +14,7 @@ import MonthlyExpenseForm from "../components/forms/MonthlyExpenseForm";
 import ExpensePaymentForm from "../components/forms/ExpensePaymentForm";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import SortSelect from "@/components/ui/sort-select";
 
 const paymentMethodLabels = {
   cash: "Dinheiro",
@@ -38,6 +39,7 @@ export default function FinancialPage() {
   const [deletingExpensePayment, setDeletingExpensePayment] = useState(null);
   const [showDistributionDialog, setShowDistributionDialog] = useState(false);
   const [deletingDistribution, setDeletingDistribution] = useState(null);
+  const [clientSortOrder, setClientSortOrder] = useState("-client_code");
 
   const queryClient = useQueryClient();
 
@@ -52,8 +54,8 @@ export default function FinancialPage() {
   });
 
   const { data: clients = [] } = useQuery({
-    queryKey: ['clients'],
-    queryFn: () => base44.entities.Client.list('-name'),
+    queryKey: ['clients', clientSortOrder],
+    queryFn: () => base44.entities.Client.list(clientSortOrder),
   });
 
   const { data: professionals = [] } = useQuery({
@@ -409,7 +411,19 @@ export default function FinancialPage() {
           {/* Clientes com Botão de Pagamentos */}
           <Card>
             <CardHeader>
-              <CardTitle>Clientes</CardTitle>
+              <div className="flex justify-between items-center">
+                <CardTitle>Clientes</CardTitle>
+                <SortSelect
+                  value={clientSortOrder}
+                  onValueChange={setClientSortOrder}
+                  options={[
+                    { value: "-client_code", label: "Código ↓" },
+                    { value: "client_code", label: "Código ↑" },
+                    { value: "name", label: "Nome A-Z" },
+                    { value: "-name", label: "Nome Z-A" }
+                  ]}
+                />
+              </div>
             </CardHeader>
             <CardContent>
               <div className="space-y-2 max-h-[400px] overflow-y-auto">
@@ -423,7 +437,10 @@ export default function FinancialPage() {
                       className="flex items-center justify-between p-3 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors"
                     >
                       <div>
-                        <p className="font-medium text-slate-900">{client.name}</p>
+                        <p className="font-medium text-slate-900">
+                          {client.client_code && <span className="text-slate-600 mr-2">#{client.client_code}</span>}
+                          {client.name}
+                        </p>
                         <p className="text-sm text-slate-500">
                           {clientPayments.length} {clientPayments.length === 1 ? 'registro' : 'registros'}
                         </p>

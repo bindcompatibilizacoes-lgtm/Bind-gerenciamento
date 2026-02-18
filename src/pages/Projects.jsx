@@ -11,6 +11,7 @@ import { Plus, Search, Pencil, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import ProjectForm from "@/components/forms/ProjectForm";
+import SortSelect from "@/components/ui/sort-select";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -56,6 +57,7 @@ export default function Projects() {
   const [search, setSearch] = useState("");
   const [disciplineFilter, setDisciplineFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [sortOrder, setSortOrder] = useState("-client_code");
   const [currentUser, setCurrentUser] = useState(null);
   const queryClient = useQueryClient();
 
@@ -65,12 +67,12 @@ export default function Projects() {
 
   const { data: clients = [] } = useQuery({
     queryKey: ['clients'],
-    queryFn: () => base44.entities.Client.list()
+    queryFn: () => base44.entities.Client.list('client_code')
   });
 
   const { data: projects = [] } = useQuery({
-    queryKey: ['projects'],
-    queryFn: () => base44.entities.Project.list('-created_date')
+    queryKey: ['projects', sortOrder],
+    queryFn: () => base44.entities.Project.list(sortOrder)
   });
 
   const { data: professionals = [] } = useQuery({
@@ -110,6 +112,11 @@ export default function Projects() {
   const getClientName = (clientId) => {
     const client = clients.find(c => c.id === clientId);
     return client?.name || "—";
+  };
+
+  const getClientCode = (clientId) => {
+    const client = clients.find(c => c.id === clientId);
+    return client?.client_code || "";
   };
 
   const getProfessionalName = (professionalId) => {
@@ -193,6 +200,18 @@ export default function Projects() {
               className="pl-10 bg-white"
             />
           </div>
+          <SortSelect
+            value={sortOrder}
+            onValueChange={setSortOrder}
+            options={[
+              { value: "-client_code", label: "Código (maior → menor)" },
+              { value: "client_code", label: "Código (menor → maior)" },
+              { value: "name", label: "Nome (A → Z)" },
+              { value: "-name", label: "Nome (Z → A)" },
+              { value: "-created_date", label: "Mais recentes" },
+              { value: "created_date", label: "Mais antigos" }
+            ]}
+          />
           <div className="flex gap-3">
             <Select value={disciplineFilter} onValueChange={setDisciplineFilter}>
               <SelectTrigger className="w-40 bg-white">
@@ -261,6 +280,7 @@ export default function Projects() {
                           to={createPageUrl("ProjectDetails") + `?id=${project.id}`}
                           className="text-blue-600 hover:text-blue-800 hover:underline"
                         >
+                          {getClientCode(project.client_id) && <span className="text-slate-600 mr-2">#{getClientCode(project.client_id)}</span>}
                           {project.name}
                         </Link>
                       </TableCell>
