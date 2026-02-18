@@ -21,7 +21,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
-import SortSelect from '@/components/ui/sort-select';
 
 const statusLabels = {
   in_progress: 'Andamento',
@@ -32,45 +31,35 @@ const statusLabels = {
 };
 
 const statusColors = {
-  in_progress: 'bg-blue-100 text-blue-800 border-blue-200',
-  completed: 'bg-green-100 text-green-800 border-green-200',
-  review: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-  awaiting_interiors: 'bg-purple-100 text-purple-800 border-purple-200',
-  compatibility: 'bg-orange-100 text-orange-800 border-orange-200'
+  in_progress: 'bg-blue-500',
+  completed: 'bg-green-500',
+  review: 'bg-yellow-500',
+  awaiting_interiors: 'bg-purple-500',
+  compatibility: 'bg-orange-500'
+};
+
+const statusBadgeColors = {
+  in_progress: 'bg-blue-100 text-blue-800',
+  completed: 'bg-green-100 text-green-800',
+  review: 'bg-yellow-100 text-yellow-800',
+  awaiting_interiors: 'bg-purple-100 text-purple-800',
+  compatibility: 'bg-orange-100 text-orange-800'
 };
 
 export default function ProjectWorkflow() {
   const [editingProject, setEditingProject] = useState(null);
   const [selectedStatus, setSelectedStatus] = useState('');
-  const [sortBy, setSortBy] = useState("-client_code");
   const queryClient = useQueryClient();
 
-  const { data: allClients = [] } = useQuery({
+  const { data: projects = [] } = useQuery({
+    queryKey: ['projects'],
+    queryFn: () => base44.entities.Project.list('-created_date'),
+  });
+
+  const { data: clients = [] } = useQuery({
     queryKey: ['clients'],
     queryFn: () => base44.entities.Client.list(),
   });
-
-  const { data: allProjects = [] } = useQuery({
-    queryKey: ['projects'],
-    queryFn: () => base44.entities.Project.list(),
-  });
-
-  // Ordenar projetos
-  const projects = React.useMemo(() => {
-    const sorted = [...allProjects];
-    if (sortBy === "-client_code" || sortBy === "client_code") {
-      sorted.sort((a, b) => {
-        const clientA = allClients.find(c => c.id === a.client_id)?.client_code || "";
-        const clientB = allClients.find(c => c.id === b.client_id)?.client_code || "";
-        return sortBy === "-client_code" ? clientB.localeCompare(clientA) : clientA.localeCompare(clientB);
-      });
-    } else if (sortBy === "name" || sortBy === "-name") {
-      sorted.sort((a, b) => sortBy === "-name" ? b.name.localeCompare(a.name) : a.name.localeCompare(b.name));
-    }
-    return sorted;
-  }, [allProjects, allClients, sortBy]);
-
-  const clients = allClients;
 
   const updateProjectMutation = useMutation({
     mutationFn: ({ id, data }) => base44.entities.Project.update(id, data),
@@ -93,10 +82,6 @@ export default function ProjectWorkflow() {
     return clients.find(c => c.id === clientId)?.name || '-';
   };
 
-  const getClientCode = (clientId) => {
-    return clients.find(c => c.id === clientId)?.client_code || '';
-  };
-
   const projectsByStatus = {
     in_progress: projects.filter(p => p.status === 'in_progress'),
     review: projects.filter(p => p.status === 'review'),
@@ -107,21 +92,9 @@ export default function ProjectWorkflow() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-start gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Fluxo de Projetos</h1>
-          <p className="text-slate-500 mt-1">Visualize e gerencie o status de todos os projetos</p>
-        </div>
-        <SortSelect
-          value={sortBy}
-          onValueChange={setSortBy}
-          options={[
-            { value: "-client_code", label: "Código (decrescente)", icon: "desc" },
-            { value: "client_code", label: "Código (crescente)", icon: "asc" },
-            { value: "name", label: "Nome (A-Z)", icon: "alpha" },
-            { value: "-name", label: "Nome (Z-A)", icon: "alpha" }
-          ]}
-        />
+      <div>
+        <h1 className="text-2xl font-bold text-slate-900">Fluxo de Projetos</h1>
+        <p className="text-slate-500 mt-1">Visualize e gerencie o status de todos os projetos</p>
       </div>
 
       <div className="space-y-6">
@@ -140,18 +113,13 @@ export default function ProjectWorkflow() {
               <p className="text-slate-500 text-sm">Nenhum projeto neste status</p>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {statusProjects.map(project => {
-                  const clientCode = getClientCode(project.client_id);
-                  return (
-                    <Card key={project.id} className="p-4 hover:shadow-md transition-shadow">
-                      <div className="flex justify-between items-start mb-3">
-                        <div className="flex-1">
-                          <h4 className="font-semibold text-slate-900 mb-1">
-                            {clientCode && <span className="text-slate-600 mr-2">#{clientCode}</span>}
-                            {project.name}
-                          </h4>
-                          <p className="text-sm text-slate-600">{getClientName(project.client_id)}</p>
-                        </div>
+                {statusProjects.map(project => (
+                  <Card key={project.id} className="p-4 hover:shadow-md transition-shadow">
+                    <div className="flex justify-between items-start mb-3">
+                      <div className="flex-1">
+                        <h4 className="font-semibold text-slate-900 mb-1">{project.name}</h4>
+                        <p className="text-sm text-slate-600">{getClientName(project.client_id)}</p>
+                      </div>
                       <div className="flex gap-2">
                         <Link to={createPageUrl('ProjectDetails') + `?id=${project.id}`}>
                           <Button variant="ghost" size="sm">
@@ -180,9 +148,8 @@ export default function ProjectWorkflow() {
                         ))}
                       </div>
                     )}
-                    </Card>
-                  );
-                })}
+                  </Card>
+                ))}
               </div>
             )}
           </Card>
