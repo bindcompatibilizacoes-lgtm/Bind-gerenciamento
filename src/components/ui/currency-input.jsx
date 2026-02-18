@@ -22,18 +22,17 @@ export function CurrencyInput({ value, onChange, placeholder = "0,00", ...props 
   const handleChange = (e) => {
     let inputValue = e.target.value;
     
-    // Remove caracteres especiais, mantendo apenas dígitos, . e ,
-    const cleaned = inputValue.replace(/[^\d.,]/g, "");
+    // Remove tudo exceto dígitos
+    const digitsOnly = inputValue.replace(/\D/g, "");
     
-    if (!cleaned) {
+    if (!digitsOnly) {
       setDisplayValue("");
       onChange("");
       return;
     }
     
-    // Converte formato PT-BR para número: 10.000,50 -> 10000.50
-    const normalized = cleaned.replace(/\./g, "").replace(",", ".");
-    const numericValue = parseFloat(normalized) || 0;
+    // Converte para número (centavos)
+    const numericValue = parseInt(digitsOnly) / 100;
     
     // Formata e atualiza
     const formatted = formatCurrency(numericValue);
