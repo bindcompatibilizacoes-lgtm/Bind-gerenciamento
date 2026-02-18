@@ -79,12 +79,41 @@ export default function PartnerCompanies() {
   });
 
   const createPaymentMutation = useMutation({
-    mutationFn: (data) => base44.entities.PartnerCompanyPayment.create({
-      ...data,
-      partner_company_id: showPaymentDialog.id
-    }),
+    mutationFn: async (data) => {
+      // Cria registro na tabela PartnerCompanyPayment
+      await base44.entities.PartnerCompanyPayment.create({
+        ...data,
+        partner_company_id: showPaymentDialog.id
+      });
+
+      // Encontra projetos vinculados à empresa parceira
+      const linkedProjects = projects.filter(p => p.partner_company_id === showPaymentDialog.id);
+      
+      if (linkedProjects.length > 0) {
+        // Divide o valor igualmente entre os projetos
+        const amountPerProject = data.amount / linkedProjects.length;
+        
+        // Cria registros de pagamento no painel financeiro para cada projeto
+        const paymentPromises = linkedProjects.map(project => {
+          return base44.entities.Payment.create({
+            type: "received_from_client",
+            project_id: project.id,
+            client_id: project.client_id,
+            partner_company_id: showPaymentDialog.id,
+            amount: amountPerProject,
+            payment_date: data.payment_date,
+            payment_method: data.payment_method,
+            notes: data.notes ? `Pagamento de empresa parceira distribuído: ${data.notes}` : "Pagamento de empresa parceira distribuído"
+          });
+        });
+        
+        await Promise.all(paymentPromises);
+      }
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['partnerCompanyPayments'] });
+      queryClient.invalidateQueries({ queryKey: ['payments'] });
+      queryClient.invalidateQueries({ queryKey: ['projects'] });
       setShowPaymentDialog(null);
     }
   });
