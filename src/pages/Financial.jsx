@@ -827,6 +827,95 @@ export default function FinancialPage() {
             </div>
           </TabsContent>
 
+          <TabsContent value="partner-payments" className="space-y-6">
+            <div className="flex justify-between items-center">
+              <div>
+                <h2 className="text-xl font-semibold text-slate-900">Pagamentos de Empresas Parceiras</h2>
+                <p className="text-sm text-slate-500 mt-1">Controle de pagamentos devidos a empresas parceiras pelos projetos vinculados</p>
+              </div>
+              <a href="http://localhost:3000/PartnerCompanies" className="text-blue-600 hover:text-blue-700 text-sm font-medium">
+                Gerenciar Empresas →
+              </a>
+            </div>
+
+            {partnerCompaniesWithDebt.length === 0 ? (
+              <Card className="p-8">
+                <p className="text-slate-500 text-center italic">Nenhuma empresa parceira com projetos vinculados</p>
+              </Card>
+            ) : (
+              <div className="grid grid-cols-1 gap-4">
+                {partnerCompaniesWithDebt.map(({ company, linkedProjects, totalReceived, totalPaid, amountOwed }) => (
+                  <Card key={company.id} className="p-6">
+                    <div className="space-y-4">
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <h3 className="text-lg font-semibold text-slate-900">{company.name}</h3>
+                          <p className="text-sm text-slate-600 mt-1">
+                            {linkedProjects.length} {linkedProjects.length === 1 ? 'projeto' : 'projetos'} vinculado(s)
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-2xl font-bold text-orange-600">
+                            {formatCurrency(amountOwed)}
+                          </div>
+                          <p className="text-xs text-slate-600">A Pagar</p>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-3">
+                        <div className="bg-blue-50 rounded-lg p-3 border border-blue-200">
+                          <p className="text-xs text-blue-700 mb-1">Total Recebido</p>
+                          <p className="font-semibold text-blue-900">{formatCurrency(totalReceived)}</p>
+                        </div>
+                        <div className="bg-green-50 rounded-lg p-3 border border-green-200">
+                          <p className="text-xs text-green-700 mb-1">Já Pago</p>
+                          <p className="font-semibold text-green-900">{formatCurrency(totalPaid)}</p>
+                        </div>
+                        <div className="bg-orange-50 rounded-lg p-3 border border-orange-200">
+                          <p className="text-xs text-orange-700 mb-1">Saldo</p>
+                          <p className="font-semibold text-orange-900">{formatCurrency(amountOwed)}</p>
+                        </div>
+                      </div>
+
+                      <div>
+                        <p className="text-sm font-medium text-slate-700 mb-2">Projetos Vinculados:</p>
+                        <div className="space-y-1">
+                          {linkedProjects.map(project => (
+                            <div key={project.id} className="flex justify-between text-sm bg-slate-50 rounded p-2 px-3">
+                              <span className="text-slate-700">{project.name}</span>
+                              <span className="font-medium text-slate-900">{formatCurrency(project.received_from_client || 0)}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="pt-2 border-t border-slate-200">
+                        <p className="text-sm font-medium text-slate-700 mb-2">Histórico de Pagamentos:</p>
+                        {partnerCompanyPayments.filter(p => p.partner_company_id === company.id).length === 0 ? (
+                          <p className="text-xs text-slate-600 italic">Nenhum pagamento registrado</p>
+                        ) : (
+                          <div className="space-y-1">
+                            {partnerCompanyPayments
+                              .filter(p => p.partner_company_id === company.id)
+                              .sort((a, b) => new Date(b.payment_date) - new Date(a.payment_date))
+                              .map(payment => (
+                                <div key={payment.id} className="flex justify-between text-sm bg-green-50 rounded p-2 px-3 border border-green-200">
+                                  <span className="text-slate-700">
+                                    {new Date(payment.payment_date).toLocaleDateString('pt-BR')}
+                                  </span>
+                                  <span className="font-medium text-green-700">{formatCurrency(payment.amount)}</span>
+                                </div>
+                              ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </TabsContent>
+
           <TabsContent value="distribution" className="space-y-6">
             <div>
               <h2 className="text-xl font-semibold text-slate-900 mb-2">Controle de Distribuição</h2>
