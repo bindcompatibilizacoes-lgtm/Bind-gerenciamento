@@ -433,7 +433,22 @@ export default function FinancialPage() {
                   const projectValue = project.project_value || 0;
                   const stillToReceive = projectValue - totalReceived;
                   const stillToPay = (project.professional_cost || 0) - totalPaid;
-                  
+
+                  // Distribuição de pagamentos de empresas parceiras
+                  const partnerCompanyPayments = payments.filter(p =>
+                    p.partner_company_id && p.type === "received_from_client"
+                  );
+                  let partnerDistributionForProject = 0;
+                  if (project.partner_company_id && partnerCompanyPayments.length > 0) {
+                    const linkedProjects = projects.filter(p => p.partner_company_id === project.partner_company_id);
+                    if (linkedProjects.length > 0) {
+                      const totalPartnerPayments = partnerCompanyPayments
+                        .filter(p => p.partner_company_id === project.partner_company_id)
+                        .reduce((sum, p) => sum + (p.amount || 0), 0);
+                      partnerDistributionForProject = totalPartnerPayments / linkedProjects.length;
+                    }
+                  }
+
                   return (
                     <div 
                       key={project.id} 
@@ -449,6 +464,11 @@ export default function FinancialPage() {
                         <div className="bg-green-50 p-2 rounded">
                           <p className="text-slate-600 mb-1">Recebido</p>
                           <p className="font-semibold text-green-700">{formatCurrency(totalReceived)}</p>
+                          {partnerDistributionForProject > 0 && (
+                            <p className="text-slate-500 text-[11px] mt-1">
+                              +{formatCurrency(partnerDistributionForProject)} (empresa)
+                            </p>
+                          )}
                           {projectValue > 0 && (
                             <p className="text-slate-500 text-[11px] mt-1">
                               Falta: {formatCurrency(stillToReceive)}
