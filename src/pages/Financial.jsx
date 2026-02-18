@@ -1358,28 +1358,54 @@ export default function FinancialPage() {
 
         {/* Add Partner Payment Dialog */}
         <Dialog open={!!showPartnerPaymentDialog} onOpenChange={() => setShowPartnerPaymentDialog(null)}>
-          <DialogContent className="max-w-lg">
-            <DialogHeader>
-              <DialogTitle>Registrar Pagamento - {showPartnerPaymentDialog?.name}</DialogTitle>
-            </DialogHeader>
-            <div className="sr-only">Formulário para registrar pagamento de empresa parceira</div>
-            {showPartnerPaymentDialog && (
-              <PartnerCompanyPaymentForm
-                onSubmit={(data) => {
-                  base44.entities.PartnerCompanyPayment.create({
-                    ...data,
-                    partner_company_id: showPartnerPaymentDialog.id
-                  }).then(() => {
-                    queryClient.invalidateQueries({ queryKey: ['partnerCompanyPayments'] });
-                    setShowPartnerPaymentDialog(null);
-                  });
-                }}
-                onCancel={() => setShowPartnerPaymentDialog(null)}
-                isLoading={false}
-              />
-            )}
-          </DialogContent>
-        </Dialog>
+           <DialogContent className="max-w-lg">
+             <DialogHeader>
+               <DialogTitle>Registrar Pagamento - {showPartnerPaymentDialog?.name}</DialogTitle>
+             </DialogHeader>
+             <div className="sr-only">Formulário para registrar pagamento de empresa parceira</div>
+             {showPartnerPaymentDialog && (
+               <PartnerCompanyPaymentForm
+                 onSubmit={async (data) => {
+                   const company = showPartnerPaymentDialog;
+                   const linkedProjects = projects.filter(p => p.partner_company_id === company.id);
+
+                   // 1. Criar registro de pagamento à empresa parceira
+                   await base44.entities.PartnerCompanyPayment.create({
+                     ...data,
+                     partner_company_id: company.id
+                   });
+
+                   // 2. Dividir o valor igualmente entre os projetos vinculados e criar recebimentos
+                   if (linkedProjects.length > 0) {
+                     const amountPerProject = data.amount / linkedProjects.length;
+
+                     const paymentPromises = linkedProjects.map(project => {
+                       return base44.entities.Payment.create({
+                         type: "received_from_client",
+                         project_id: project.id,
+                         client_id: project.client_id,
+                         partner_company_id: company.id,
+                         amount: amountPerProject,
+                         payment_date: data.payment_date,
+                         payment_method: data.payment_method,
+                         notes: `Recebimento de ${company.name} - ${data.notes || ''}`
+                       });
+                     });
+
+                     await Promise.all(paymentPromises);
+                   }
+
+                   queryClient.invalidateQueries({ queryKey: ['partnerCompanyPayments'] });
+                   queryClient.invalidateQueries({ queryKey: ['payments'] });
+                   queryClient.invalidateQueries({ queryKey: ['projects'] });
+                   setShowPartnerPaymentDialog(null);
+                 }}
+                 onCancel={() => setShowPartnerPaymentDialog(null)}
+                 isLoading={false}
+               />
+             )}
+           </DialogContent>
+         </Dialog>
 
         {/* Delete Partner Payment Confirmation */}
         <AlertDialog open={!!deletingPartnerPayment} onOpenChange={() => setDeletingPartnerPayment(null)}>
