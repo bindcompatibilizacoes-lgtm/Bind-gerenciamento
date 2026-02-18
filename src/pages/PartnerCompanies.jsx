@@ -28,6 +28,8 @@ export default function PartnerCompanies() {
   const [deletingCompany, setDeletingCompany] = useState(null);
   const [viewingPayments, setViewingPayments] = useState(null);
   const [showPaymentDialog, setShowPaymentDialog] = useState(null);
+  const [editingPayment, setEditingPayment] = useState(null);
+  const [deletingPayment, setDeletingPayment] = useState(null);
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("name");
   const queryClient = useQueryClient();
