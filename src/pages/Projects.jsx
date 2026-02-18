@@ -379,9 +379,10 @@ export default function Projects() {
                         )}
                       </TableCell>
                     </TableRow>
-                  ))
-                )}
-              </TableBody>
+                    );
+                    })
+                    )}
+                    </TableBody>
             </Table>
           </div>
         </div>
