@@ -36,7 +36,8 @@ const specialtyLabels = {
   hydrosanitary: "Hidrossanitário",
   electrical: "Elétrico",
   survey: "Sondagem",
-  topography: "Topografia"
+  topography: "Topografia",
+  compatibility: "Compatibilização"
 };
 
 const specialtyColors = {
@@ -45,7 +46,8 @@ const specialtyColors = {
   hydrosanitary: "bg-cyan-100 text-cyan-700",
   electrical: "bg-yellow-100 text-yellow-700",
   survey: "bg-amber-100 text-amber-700",
-  topography: "bg-emerald-100 text-emerald-700"
+  topography: "bg-emerald-100 text-emerald-700",
+  compatibility: "bg-orange-100 text-orange-700"
 };
 
 export default function Professionals() {
@@ -96,6 +98,18 @@ export default function Professionals() {
     );
   };
 
+  const getProfessionalDisciplines = (professionalId) => {
+    const disciplines = new Set();
+    projects.forEach(project => {
+      project.discipline_professionals?.forEach(dp => {
+        if (dp.professional_id === professionalId && dp.discipline) {
+          disciplines.add(dp.discipline);
+        }
+      });
+    });
+    return Array.from(disciplines);
+  };
+
   const filteredProfessionals = professionals.filter(professional =>
     professional.name?.toLowerCase().includes(search.toLowerCase()) ||
     professional.email?.toLowerCase().includes(search.toLowerCase())
@@ -144,6 +158,7 @@ export default function Professionals() {
           <div className="grid grid-cols-1 gap-4">
             {filteredProfessionals.map((professional) => {
               const professionalProjects = getProfessionalProjects(professional.id);
+              const professionalDisciplines = getProfessionalDisciplines(professional.id);
               const isExpanded = expandedProfessional === professional.id;
 
               return (
@@ -181,14 +196,34 @@ export default function Professionals() {
                       </DropdownMenu>
                     </div>
 
-                    <div className="flex flex-wrap gap-2 mb-4">
-                      {(Array.isArray(professional.specialty) ? professional.specialty : [professional.specialty])
-                        .filter(spec => spec && specialtyLabels[spec])
-                        .map((spec) => (
-                          <Badge key={spec} className={`${specialtyColors[spec]} border-0 font-medium`}>
-                            {specialtyLabels[spec]}
-                          </Badge>
-                        ))}
+                    <div className="space-y-2 mb-4">
+                      <div>
+                        <p className="text-xs font-medium text-slate-500 mb-1">Especialidades:</p>
+                        <div className="flex flex-wrap gap-2">
+                          {(Array.isArray(professional.specialty) ? professional.specialty : [professional.specialty])
+                            .filter(spec => spec && specialtyLabels[spec])
+                            .map((spec) => (
+                              <Badge key={spec} className={`${specialtyColors[spec]} border-0 font-medium`}>
+                                {specialtyLabels[spec]}
+                              </Badge>
+                            ))}
+                        </div>
+                      </div>
+
+                      {professionalDisciplines.length > 0 && (
+                        <div>
+                          <p className="text-xs font-medium text-slate-500 mb-1">Disciplinas vinculadas:</p>
+                          <div className="flex flex-wrap gap-2">
+                            {professionalDisciplines
+                              .filter(disc => specialtyLabels[disc])
+                              .map((disc) => (
+                                <Badge key={disc} variant="outline" className={`${specialtyColors[disc]} border text-xs`}>
+                                  {specialtyLabels[disc]}
+                                </Badge>
+                              ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
 
                     <div className="text-sm text-slate-600 space-y-1 mb-4">
