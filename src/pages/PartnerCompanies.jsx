@@ -369,30 +369,7 @@ export default function PartnerCompanies() {
                 </Card>
               </div>
 
-              <div className="space-y-3">
-                <div className="flex justify-between items-center">
-                  <h3 className="font-semibold text-slate-900">Projetos Vinculados</h3>
-                </div>
-                {getCompanyLinkedProjects(viewingPayments.id).length === 0 ? (
-                  <div className="text-center py-6 text-slate-500 bg-slate-50 rounded-lg">
-                    Nenhum projeto vinculado a esta empresa
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    {getCompanyLinkedProjects(viewingPayments.id).map((project) => (
-                      <div key={project.id} className="p-3 bg-slate-50 rounded-lg border border-slate-200">
-                        <div className="flex justify-between items-start">
-                          <div>
-                            <p className="font-medium text-slate-900">{project.name}</p>
-                            <p className="text-xs text-slate-600 mt-1">Recebido do cliente</p>
-                          </div>
-                          <p className="font-semibold text-blue-600">{formatCurrency(project.received_from_client || 0)}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+
 
               <div className="space-y-3 pt-4 border-t border-slate-200">
                 <div className="flex justify-between items-center">
