@@ -16,6 +16,7 @@ import { ptBR } from "date-fns/locale";
 import UserEditForm from "@/components/forms/UserEditForm";
 import AuditLogViewer from "@/components/audit/AuditLogViewer";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import SortSelect from "@/components/ui/sort-select";
 
 export default function UserManagement() {
   const [currentUser, setCurrentUser] = useState(null);
@@ -29,6 +30,7 @@ export default function UserManagement() {
   const [selectedRole, setSelectedRole] = useState("user");
   const [editingUser, setEditingUser] = useState(null);
   const [activeTab, setActiveTab] = useState("users");
+  const [sortOrder, setSortOrder] = useState("created_date_desc");
   
   const queryClient = useQueryClient();
 
@@ -150,7 +152,26 @@ export default function UserManagement() {
   const isAdmin = currentUser?.role === 'admin';
 
   const pendingUsers = users.filter(u => u.access_status === 'pending');
-  const approvedUsers = users.filter(u => u.access_status === 'approved');
+  const approvedUsersList = users.filter(u => u.access_status === 'approved');
+  
+  const approvedUsers = [...approvedUsersList].sort((a, b) => {
+    switch (sortOrder) {
+      case "created_date_desc":
+        return new Date(b.created_date) - new Date(a.created_date);
+      case "created_date_asc":
+        return new Date(a.created_date) - new Date(b.created_date);
+      case "name_asc":
+        return (a.full_name || a.email || "").localeCompare(b.full_name || b.email || "");
+      case "name_desc":
+        return (b.full_name || b.email || "").localeCompare(a.full_name || a.email || "");
+      case "id_asc":
+        return (a.id || "").localeCompare(b.id || "");
+      case "id_desc":
+        return (b.id || "").localeCompare(a.id || "");
+      default:
+        return 0;
+    }
+  });
 
   if (!isAdmin) {
     return (
@@ -254,10 +275,11 @@ export default function UserManagement() {
          </Card>
 
         {/* Users Table */}
-         <Card>
-           <CardHeader>
-             <CardTitle>Usuários Aprovados ({approvedUsers.length})</CardTitle>
-           </CardHeader>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle>Usuários Aprovados ({approvedUsers.length})</CardTitle>
+            <SortSelect value={sortOrder} onValueChange={setSortOrder} className="w-48" />
+          </CardHeader>
            <CardContent>
              <div className="overflow-x-auto">
                <Table>

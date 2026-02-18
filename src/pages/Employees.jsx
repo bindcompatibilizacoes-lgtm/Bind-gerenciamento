@@ -11,9 +11,11 @@ import { Plus, Search, Edit, Trash2, Mail, Phone, Calendar, DollarSign } from "l
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import EmployeeForm from "../components/forms/EmployeeForm";
+import SortSelect from "@/components/ui/sort-select";
 
 export default function Employees() {
   const [searchTerm, setSearchTerm] = useState("");
+  const [sortOrder, setSortOrder] = useState("created_date_desc");
   const [showDialog, setShowDialog] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState(null);
   const [deletingEmployee, setDeletingEmployee] = useState(null);
@@ -74,8 +76,29 @@ export default function Employees() {
     employee.email?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const activeEmployees = filteredEmployees.filter(e => e.is_active);
-  const inactiveEmployees = filteredEmployees.filter(e => !e.is_active);
+  const sortEmployees = (empList) => {
+    return [...empList].sort((a, b) => {
+      switch (sortOrder) {
+        case "created_date_desc":
+          return new Date(b.created_date) - new Date(a.created_date);
+        case "created_date_asc":
+          return new Date(a.created_date) - new Date(b.created_date);
+        case "name_asc":
+          return (a.name || "").localeCompare(b.name || "");
+        case "name_desc":
+          return (b.name || "").localeCompare(a.name || "");
+        case "id_asc":
+          return (a.id || "").localeCompare(b.id || "");
+        case "id_desc":
+          return (b.id || "").localeCompare(a.id || "");
+        default:
+          return 0;
+      }
+    });
+  };
+
+  const activeEmployees = sortEmployees(filteredEmployees.filter(e => e.is_active));
+  const inactiveEmployees = sortEmployees(filteredEmployees.filter(e => !e.is_active));
 
   return (
     <div className="min-h-screen bg-slate-50 p-6">
@@ -92,15 +115,18 @@ export default function Employees() {
           </Button>
         </div>
 
-        {/* Search */}
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-          <Input
-            placeholder="Buscar por nome, CPF, cargo ou email..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-10"
-          />
+        {/* Search and Sort */}
+        <div className="flex gap-3">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+            <Input
+              placeholder="Buscar por nome, CPF, cargo ou email..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+          <SortSelect value={sortOrder} onValueChange={setSortOrder} className="w-48" />
         </div>
 
         {/* Active Employees */}

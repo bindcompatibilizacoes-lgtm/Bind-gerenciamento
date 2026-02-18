@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Plus, Search, Pencil, Trash2, Building2, DollarSign } from "lucide-react";
 import PartnerCompanyForm from "@/components/forms/PartnerCompanyForm";
+import SortSelect from "@/components/ui/sort-select";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,6 +27,7 @@ export default function PartnerCompanies() {
   const [deletingCompany, setDeletingCompany] = useState(null);
   const [viewingPayments, setViewingPayments] = useState(null);
   const [search, setSearch] = useState("");
+  const [sortOrder, setSortOrder] = useState("created_date_desc");
   const queryClient = useQueryClient();
 
   const { data: companies = [] } = useQuery({
@@ -66,6 +68,25 @@ export default function PartnerCompanies() {
     company.name?.toLowerCase().includes(search.toLowerCase()) ||
     company.cnpj?.toLowerCase().includes(search.toLowerCase())
   );
+
+  const sortedCompanies = [...filteredCompanies].sort((a, b) => {
+    switch (sortOrder) {
+      case "created_date_desc":
+        return new Date(b.created_date) - new Date(a.created_date);
+      case "created_date_asc":
+        return new Date(a.created_date) - new Date(b.created_date);
+      case "name_asc":
+        return (a.name || "").localeCompare(b.name || "");
+      case "name_desc":
+        return (b.name || "").localeCompare(a.name || "");
+      case "id_asc":
+        return (a.id || "").localeCompare(b.id || "");
+      case "id_desc":
+        return (b.id || "").localeCompare(a.id || "");
+      default:
+        return 0;
+    }
+  });
 
   const formatCurrency = (value) => {
     return value ? `R$ ${value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : "R$ 0,00";
@@ -117,15 +138,18 @@ export default function PartnerCompanies() {
           </CardContent>
         </Card>
 
-        {/* Search */}
-        <div className="relative mb-6">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-          <Input
-            placeholder="Buscar empresas..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-10 bg-white"
-          />
+        {/* Search and Sort */}
+        <div className="flex gap-3 mb-6">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+            <Input
+              placeholder="Buscar empresas..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-10 bg-white"
+            />
+          </div>
+          <SortSelect value={sortOrder} onValueChange={setSortOrder} className="w-48 bg-white" />
         </div>
 
         {/* Table */}
@@ -146,14 +170,14 @@ export default function PartnerCompanies() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredCompanies.length === 0 ? (
+                {sortedCompanies.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={9} className="text-center py-8 text-slate-500">
                       Nenhuma empresa encontrada
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredCompanies.map((company) => {
+                  sortedCompanies.map((company) => {
                     const totalPaid = getTotalPaid(company.id);
                     const expectedAnnual = getExpectedAnnualPayment(company);
                     const remaining = expectedAnnual - totalPaid;

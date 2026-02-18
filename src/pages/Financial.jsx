@@ -14,6 +14,7 @@ import MonthlyExpenseForm from "../components/forms/MonthlyExpenseForm";
 import ExpensePaymentForm from "../components/forms/ExpensePaymentForm";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import SortSelect from "@/components/ui/sort-select";
 
 const paymentMethodLabels = {
   cash: "Dinheiro",
@@ -38,6 +39,7 @@ export default function FinancialPage() {
   const [deletingExpensePayment, setDeletingExpensePayment] = useState(null);
   const [showDistributionDialog, setShowDistributionDialog] = useState(false);
   const [deletingDistribution, setDeletingDistribution] = useState(null);
+  const [sortOrder, setSortOrder] = useState("name_asc");
 
   const queryClient = useQueryClient();
 
@@ -51,9 +53,28 @@ export default function FinancialPage() {
     queryFn: () => base44.entities.Project.list(),
   });
 
-  const { data: clients = [] } = useQuery({
+  const { data: clientsList = [] } = useQuery({
     queryKey: ['clients'],
-    queryFn: () => base44.entities.Client.list('-name'),
+    queryFn: () => base44.entities.Client.list(),
+  });
+  
+  const clients = [...clientsList].sort((a, b) => {
+    switch (sortOrder) {
+      case "created_date_desc":
+        return new Date(b.created_date) - new Date(a.created_date);
+      case "created_date_asc":
+        return new Date(a.created_date) - new Date(b.created_date);
+      case "name_asc":
+        return (a.name || "").localeCompare(b.name || "");
+      case "name_desc":
+        return (b.name || "").localeCompare(a.name || "");
+      case "id_asc":
+        return (a.id || "").localeCompare(b.id || "");
+      case "id_desc":
+        return (b.id || "").localeCompare(a.id || "");
+      default:
+        return 0;
+    }
   });
 
   const { data: professionals = [] } = useQuery({
@@ -408,8 +429,9 @@ export default function FinancialPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Clientes com Botão de Pagamentos */}
           <Card>
-            <CardHeader>
+            <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle>Clientes</CardTitle>
+              <SortSelect value={sortOrder} onValueChange={setSortOrder} className="w-40" />
             </CardHeader>
             <CardContent>
               <div className="space-y-2 max-h-[400px] overflow-y-auto">
