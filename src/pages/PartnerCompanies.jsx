@@ -7,8 +7,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Search, Pencil, Trash2, Building2, DollarSign } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, Building2, DollarSign, ChevronDown, ChevronUp } from "lucide-react";
 import PartnerCompanyForm from "@/components/forms/PartnerCompanyForm";
+import PartnerCompanyPaymentForm from "@/components/forms/PartnerCompanyPaymentForm";
 import SortSelect from "@/components/ui/sort-select";
 import {
   AlertDialog,
@@ -26,6 +27,7 @@ export default function PartnerCompanies() {
   const [editingCompany, setEditingCompany] = useState(null);
   const [deletingCompany, setDeletingCompany] = useState(null);
   const [viewingPayments, setViewingPayments] = useState(null);
+  const [showPaymentDialog, setShowPaymentDialog] = useState(null);
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("name");
   const queryClient = useQueryClient();
@@ -38,6 +40,16 @@ export default function PartnerCompanies() {
   const { data: payments = [] } = useQuery({
     queryKey: ['payments'],
     queryFn: () => base44.entities.Payment.list()
+  });
+
+  const { data: projects = [] } = useQuery({
+    queryKey: ['projects'],
+    queryFn: () => base44.entities.Project.list()
+  });
+
+  const { data: partnerPayments = [] } = useQuery({
+    queryKey: ['partnerCompanyPayments'],
+    queryFn: () => base44.entities.PartnerCompanyPayment.list('-payment_date')
   });
 
   const createMutation = useMutation({
@@ -64,6 +76,17 @@ export default function PartnerCompanies() {
     }
   });
 
+  const createPaymentMutation = useMutation({
+    mutationFn: (data) => base44.entities.PartnerCompanyPayment.create({
+      ...data,
+      partner_company_id: showPaymentDialog.id
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['partnerCompanyPayments'] });
+      setShowPaymentDialog(null);
+    }
+  });
+
   const filteredCompanies = companies.filter(company =>
     company.name?.toLowerCase().includes(search.toLowerCase()) ||
     company.cnpj?.toLowerCase().includes(search.toLowerCase())
@@ -86,6 +109,26 @@ export default function PartnerCompanies() {
 
   const getExpectedAnnualPayment = (company) => {
     return company.monthly_payment ? company.monthly_payment * 12 : 0;
+  };
+
+  const getCompanyLinkedProjects = (companyId) => {
+    return projects.filter(p => p.partner_company_id === companyId);
+  };
+
+  const getCompanyAmountOwed = (companyId) => {
+    const linkedProjects = getCompanyLinkedProjects(companyId);
+    if (linkedProjects.length === 0) return 0;
+    
+    const totalReceived = linkedProjects.reduce((sum, p) => sum + (p.received_from_client || 0), 0);
+    const totalPaidToCompany = partnerPayments
+      .filter(p => p.partner_company_id === companyId)
+      .reduce((sum, p) => sum + (p.amount || 0), 0);
+    
+    return Math.max(0, totalReceived - totalPaidToCompany);
+  };
+
+  const getCompanyPaymentHistory = (companyId) => {
+    return partnerPayments.filter(p => p.partner_company_id === companyId);
   };
 
   return (
