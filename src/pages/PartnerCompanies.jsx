@@ -382,7 +382,7 @@ export default function PartnerCompanies() {
                  <Card className="p-4 bg-orange-50 border-orange-200">
                    <div className="text-sm text-orange-600 mb-1">A Pagar (Total)</div>
                    <div className="text-2xl font-semibold text-orange-900">
-                     {formatCurrency(getCompanyLinkedProjects(viewingPayments.id).reduce((sum, p) => sum + (p.received_from_client || 0), 0))}
+                     {formatCurrency(getCompanyLinkedProjects(viewingPayments.id).reduce((sum, p) => sum + (p.project_value || 0), 0))}
                    </div>
                  </Card>
                  <Card className="p-4 bg-red-50 border-red-200">
