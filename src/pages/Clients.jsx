@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Plus, Search, Pencil, Trash2 } from "lucide-react";
+import SortSelect from "@/components/ui/sort-select";
 import ClientForm from "@/components/forms/ClientForm";
 import {
   AlertDialog,
@@ -23,11 +24,12 @@ export default function Clients() {
   const [editingClient, setEditingClient] = useState(null);
   const [deletingClient, setDeletingClient] = useState(null);
   const [search, setSearch] = useState("");
+  const [sortBy, setSortBy] = useState("-client_code");
   const queryClient = useQueryClient();
 
   const { data: clients = [] } = useQuery({
-    queryKey: ['clients'],
-    queryFn: () => base44.entities.Client.list('-created_date')
+    queryKey: ['clients', sortBy],
+    queryFn: () => base44.entities.Client.list(sortBy)
   });
 
   const createMutation = useMutation({
@@ -75,15 +77,28 @@ export default function Clients() {
           </Button>
         </div>
 
-        {/* Search */}
-        <div className="relative mb-6">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-          <Input
-            placeholder="Buscar clientes..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-10 bg-white" />
-
+        {/* Search and Sort */}
+        <div className="flex gap-4 mb-6">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+            <Input
+              placeholder="Buscar clientes..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-10 bg-white" />
+          </div>
+          <SortSelect
+            value={sortBy}
+            onValueChange={setSortBy}
+            options={[
+              { value: "-client_code", label: "Código (decrescente)", icon: "desc" },
+              { value: "client_code", label: "Código (crescente)", icon: "asc" },
+              { value: "name", label: "Nome (A-Z)", icon: "alpha" },
+              { value: "-name", label: "Nome (Z-A)", icon: "alpha" },
+              { value: "-created_date", label: "Mais recentes", icon: "date" },
+              { value: "created_date", label: "Mais antigos", icon: "date" }
+            ]}
+          />
         </div>
 
         {/* Table */}
@@ -92,6 +107,7 @@ export default function Clients() {
             <Table>
               <TableHeader>
                 <TableRow className="bg-slate-50">
+                  <TableHead className="font-semibold">Código</TableHead>
                   <TableHead className="font-semibold">Nome</TableHead>
                   <TableHead className="font-semibold">CPF</TableHead>
                   <TableHead className="font-semibold">Email</TableHead>
@@ -103,13 +119,14 @@ export default function Clients() {
               <TableBody>
                 {filteredClients.length === 0 ?
                 <TableRow>
-                    <TableCell colSpan={6} className="text-center py-8 text-slate-500">
+                    <TableCell colSpan={7} className="text-center py-8 text-slate-500">
                       Nenhum cliente encontrado
                     </TableCell>
                   </TableRow> :
 
                 filteredClients.map((client) =>
                 <TableRow key={client.id} className="hover:bg-slate-50">
+                      <TableCell className="font-mono text-sm text-slate-700">{client.client_code || "—"}</TableCell>
                       <TableCell className="bg-zinc-200 p-2 font-medium align-middle [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]">{client.name}</TableCell>
                       <TableCell className="text-sm text-slate-600">{client.cpf || "—"}</TableCell>
                       <TableCell className="text-sm text-slate-600">{client.email || "—"}</TableCell>

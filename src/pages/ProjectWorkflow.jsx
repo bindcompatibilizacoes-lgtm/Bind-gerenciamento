@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Edit, Eye } from 'lucide-react';
 import { createPageUrl } from '@/utils';
 import { Link } from 'react-router-dom';
+import SortSelect from '@/components/ui/sort-select';
 import {
   Dialog,
   DialogContent,
@@ -45,12 +46,12 @@ export default function ProjectWorkflow() {
 
   const { data: projects = [] } = useQuery({
     queryKey: ['projects'],
-    queryFn: () => base44.entities.Project.list('client_code'),
+    queryFn: () => base44.entities.Project.list('-created_date'),
   });
 
   const { data: clients = [] } = useQuery({
     queryKey: ['clients'],
-    queryFn: () => base44.entities.Client.list('client_code'),
+    queryFn: () => base44.entities.Client.list(),
   });
 
   const updateProjectMutation = useMutation({
@@ -74,10 +75,6 @@ export default function ProjectWorkflow() {
     return clients.find(c => c.id === clientId)?.name || '-';
   };
 
-  const getClientCode = (clientId) => {
-    return clients.find(c => c.id === clientId)?.client_code || '';
-  };
-
   const projectsByStatus = {
     in_progress: projects.filter(p => p.status === 'in_progress'),
     review: projects.filter(p => p.status === 'review'),
@@ -88,9 +85,21 @@ export default function ProjectWorkflow() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Fluxo de Projetos</h1>
-        <p className="text-slate-500 mt-1">Visualize e gerencie o status de todos os projetos</p>
+      <div className="flex justify-between items-start gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Fluxo de Projetos</h1>
+          <p className="text-slate-500 mt-1">Visualize e gerencie o status de todos os projetos</p>
+        </div>
+        <SortSelect
+          value={sortBy}
+          onValueChange={setSortBy}
+          options={[
+            { value: "-client_code", label: "Código (decrescente)", icon: "desc" },
+            { value: "client_code", label: "Código (crescente)", icon: "asc" },
+            { value: "name", label: "Nome (A-Z)", icon: "alpha" },
+            { value: "-name", label: "Nome (Z-A)", icon: "alpha" }
+          ]}
+        />
       </div>
 
       <div className="space-y-6">
@@ -109,18 +118,13 @@ export default function ProjectWorkflow() {
               <p className="text-slate-500 text-sm">Nenhum projeto neste status</p>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {statusProjects.map(project => {
-                  const clientCode = getClientCode(project.client_id);
-                  return (
-                    <Card key={project.id} className="p-4 hover:shadow-md transition-shadow">
-                      <div className="flex justify-between items-start mb-3">
-                        <div className="flex-1">
-                          <h4 className="font-semibold text-slate-900 mb-1">
-                            {clientCode && <span className="text-slate-600 mr-2">#{clientCode}</span>}
-                            {project.name}
-                          </h4>
-                          <p className="text-sm text-slate-600">{getClientName(project.client_id)}</p>
-                        </div>
+                {statusProjects.map(project => (
+                  <Card key={project.id} className="p-4 hover:shadow-md transition-shadow">
+                    <div className="flex justify-between items-start mb-3">
+                      <div className="flex-1">
+                        <h4 className="font-semibold text-slate-900 mb-1">{project.name}</h4>
+                        <p className="text-sm text-slate-600">{getClientName(project.client_id)}</p>
+                      </div>
                       <div className="flex gap-2">
                         <Link to={createPageUrl('ProjectDetails') + `?id=${project.id}`}>
                           <Button variant="ghost" size="sm">
@@ -149,9 +153,8 @@ export default function ProjectWorkflow() {
                         ))}
                       </div>
                     )}
-                    </Card>
-                  );
-                })}
+                  </Card>
+                ))}
               </div>
             )}
           </Card>

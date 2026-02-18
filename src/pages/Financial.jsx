@@ -14,6 +14,8 @@ import MonthlyExpenseForm from "../components/forms/MonthlyExpenseForm";
 import ExpensePaymentForm from "../components/forms/ExpensePaymentForm";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import SortSelect from "@/components/ui/sort-select";
+import React from "react";
 
 const paymentMethodLabels = {
   cash: "Dinheiro",
@@ -51,9 +53,11 @@ export default function FinancialPage() {
     queryFn: () => base44.entities.Project.list(),
   });
 
+  const [clientSortBy, setClientSortBy] = useState("-client_code");
+
   const { data: clients = [] } = useQuery({
-    queryKey: ['clients'],
-    queryFn: () => base44.entities.Client.list('-name'),
+    queryKey: ['clients', clientSortBy],
+    queryFn: () => base44.entities.Client.list(clientSortBy),
   });
 
   const { data: professionals = [] } = useQuery({
@@ -198,6 +202,11 @@ export default function FinancialPage() {
   const getClientName = (clientId) => {
     const client = clients.find(c => c.id === clientId);
     return client?.name || "-";
+  };
+
+  const getClientCode = (clientId) => {
+    const client = clients.find(c => c.id === clientId);
+    return client?.client_code || "";
   };
 
   const getProfessionalName = (professionalId) => {
@@ -408,14 +417,25 @@ export default function FinancialPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Clientes com Botão de Pagamentos */}
           <Card>
-            <CardHeader>
+            <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle>Clientes</CardTitle>
+              <SortSelect
+                value={clientSortBy}
+                onValueChange={setClientSortBy}
+                options={[
+                  { value: "-client_code", label: "Código (desc)", icon: "desc" },
+                  { value: "client_code", label: "Código (asc)", icon: "asc" },
+                  { value: "name", label: "Nome (A-Z)", icon: "alpha" },
+                  { value: "-name", label: "Nome (Z-A)", icon: "alpha" }
+                ]}
+              />
             </CardHeader>
             <CardContent>
               <div className="space-y-2 max-h-[400px] overflow-y-auto">
                 {clients.map(client => {
                   const clientPayments = payments.filter(p => p.client_id === client.id);
                   const hasPayments = clientPayments.length > 0;
+                  const clientCode = getClientCode(client.id);
                   
                   return (
                     <div 
@@ -423,7 +443,10 @@ export default function FinancialPage() {
                       className="flex items-center justify-between p-3 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors"
                     >
                       <div>
-                        <p className="font-medium text-slate-900">{client.name}</p>
+                        <p className="font-medium text-slate-900">
+                          {clientCode && <span className="text-slate-600 font-mono mr-2">#{clientCode}</span>}
+                          {client.name}
+                        </p>
                         <p className="text-sm text-slate-500">
                           {clientPayments.length} {clientPayments.length === 1 ? 'registro' : 'registros'}
                         </p>

@@ -52,6 +52,16 @@ export default function ProjectForm({ project, clients, professionals, partnerCo
     notes: project?.notes || ""
   });
 
+  // Atualizar nome do projeto com código do cliente quando cliente é selecionado
+  useEffect(() => {
+    if (formData.client_id && !project) {
+      const selectedClient = clients.find(c => c.id === formData.client_id);
+      if (selectedClient?.client_code && !formData.name) {
+        setFormData(prev => ({ ...prev, name: selectedClient.client_code }));
+      }
+    }
+  }, [formData.client_id, clients, project]);
+
   const [isPartnerProject, setIsPartnerProject] = useState(!!project?.partner_company_id);
 
   // Buscar pagamentos e projetos para calcular valor recebido de empresa parceira
@@ -186,13 +196,24 @@ export default function ProjectForm({ project, clients, professionals, partnerCo
 
           <div className="space-y-2">
             <Label htmlFor="name">Nome do projeto *</Label>
-            <Input
-              id="name"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              placeholder="Ex: Projeto Residencial"
-              required
-            />
+            <div className="flex gap-2 items-center">
+              {formData.client_id && (() => {
+                const client = clients.find(c => c.id === formData.client_id);
+                return client?.client_code ? (
+                  <span className="px-3 py-2 bg-slate-100 text-slate-700 rounded border border-slate-300 font-mono">
+                    #{client.client_code}
+                  </span>
+                ) : null;
+              })()}
+              <Input
+                id="name"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                placeholder="Ex: Projeto Residencial"
+                required
+                className="flex-1"
+              />
+            </div>
           </div>
         </div>
 

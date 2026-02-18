@@ -16,6 +16,7 @@ import { ptBR } from "date-fns/locale";
 import UserEditForm from "@/components/forms/UserEditForm";
 import AuditLogViewer from "@/components/audit/AuditLogViewer";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import SortSelect from "@/components/ui/sort-select";
 
 export default function UserManagement() {
   const [currentUser, setCurrentUser] = useState(null);
@@ -29,6 +30,7 @@ export default function UserManagement() {
   const [selectedRole, setSelectedRole] = useState("user");
   const [editingUser, setEditingUser] = useState(null);
   const [activeTab, setActiveTab] = useState("users");
+  const [sortBy, setSortBy] = useState("email");
   
   const queryClient = useQueryClient();
 
@@ -37,10 +39,10 @@ export default function UserManagement() {
   }, []);
 
   const { data: users = [], isLoading, refetch } = useQuery({
-    queryKey: ['users'],
+    queryKey: ['users', sortBy],
     queryFn: async () => {
       try {
-        return await base44.entities.User.list('-created_date');
+        return await base44.entities.User.list(sortBy);
       } catch (error) {
         console.error('Error loading users:', error);
         return [];
@@ -175,10 +177,22 @@ export default function UserManagement() {
              <h1 className="text-2xl font-semibold text-slate-900">Gestão de Usuários</h1>
              <p className="text-slate-500 mt-1">{users.length} usuários cadastrados</p>
            </div>
-           <Button onClick={() => setShowInviteDialog(true)} className="gap-2">
-             <UserPlus className="w-4 h-4" />
-             Convidar usuário
-           </Button>
+           <div className="flex gap-3">
+             <SortSelect
+               value={sortBy}
+               onValueChange={setSortBy}
+               options={[
+                 { value: "email", label: "Email (A-Z)", icon: "alpha" },
+                 { value: "-email", label: "Email (Z-A)", icon: "alpha" },
+                 { value: "-created_date", label: "Mais recentes", icon: "date" },
+                 { value: "created_date", label: "Mais antigos", icon: "date" }
+               ]}
+             />
+             <Button onClick={() => setShowInviteDialog(true)} className="gap-2">
+               <UserPlus className="w-4 h-4" />
+               Convidar usuário
+             </Button>
+           </div>
          </div>
 
          {/* Tabs */}

@@ -11,18 +11,20 @@ import { Plus, Search, Edit, Trash2, Mail, Phone, Calendar, DollarSign } from "l
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import EmployeeForm from "../components/forms/EmployeeForm";
+import SortSelect from "@/components/ui/sort-select";
 
 export default function Employees() {
   const [searchTerm, setSearchTerm] = useState("");
   const [showDialog, setShowDialog] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState(null);
   const [deletingEmployee, setDeletingEmployee] = useState(null);
+  const [sortBy, setSortBy] = useState("name");
 
   const queryClient = useQueryClient();
 
   const { data: employees = [] } = useQuery({
-    queryKey: ['employees'],
-    queryFn: () => base44.entities.Employee.list(),
+    queryKey: ['employees', sortBy],
+    queryFn: () => base44.entities.Employee.list(sortBy),
   });
 
   const createMutation = useMutation({
@@ -92,14 +94,26 @@ export default function Employees() {
           </Button>
         </div>
 
-        {/* Search */}
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-          <Input
-            placeholder="Buscar por nome, CPF, cargo ou email..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-10"
+        {/* Search and Sort */}
+        <div className="flex gap-4">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+            <Input
+              placeholder="Buscar por nome, CPF, cargo ou email..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+          <SortSelect
+            value={sortBy}
+            onValueChange={setSortBy}
+            options={[
+              { value: "name", label: "Nome (A-Z)", icon: "alpha" },
+              { value: "-name", label: "Nome (Z-A)", icon: "alpha" },
+              { value: "-created_date", label: "Mais recentes", icon: "date" },
+              { value: "created_date", label: "Mais antigos", icon: "date" }
+            ]}
           />
         </div>
 
