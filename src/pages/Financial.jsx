@@ -918,23 +918,53 @@ export default function FinancialPage() {
                       </div>
 
                       <div className="space-y-3 pt-2 border-t border-slate-200">
-                        <p className="text-sm font-semibold text-slate-900">Pagamentos Registrados:</p>
+                        <div className="flex justify-between items-center">
+                          <p className="text-sm font-semibold text-slate-900">Pagamentos Registrados:</p>
+                          <Button 
+                            size="sm"
+                            onClick={() => setShowPartnerPaymentDialog(company)}
+                          >
+                            <Plus className="w-4 h-4 mr-1" />
+                            Adicionar Pagamento
+                          </Button>
+                        </div>
                         {partnerCompanyPayments.filter(p => p.partner_company_id === company.id).length === 0 ? (
-                          <p className="text-sm text-slate-500 italic bg-slate-50 rounded p-3">Nenhum pagamento registrado. Registre pagamentos no painel de Empresas Parceiras.</p>
+                          <p className="text-sm text-slate-500 italic bg-slate-50 rounded p-3">Nenhum pagamento registrado.</p>
                         ) : (
                           <div className="space-y-2">
                             {partnerCompanyPayments
                               .filter(p => p.partner_company_id === company.id)
                               .sort((a, b) => new Date(b.payment_date) - new Date(a.payment_date))
                               .map(payment => (
-                                <div key={payment.id} className="flex justify-between items-center p-3 bg-green-50 rounded-lg border border-green-100">
-                                  <div>
+                                <div key={payment.id} className="flex justify-between items-center p-3 bg-green-50 rounded-lg border border-green-100 hover:border-green-300 transition-colors">
+                                  <div className="flex-1">
                                     <span className="text-sm font-medium text-slate-800">
                                       {new Date(payment.payment_date).toLocaleDateString('pt-BR')}
                                     </span>
-                                    <span className="text-xs text-slate-600 ml-2">({payment.payment_method})</span>
+                                    <span className="text-xs text-slate-600 ml-2">({paymentMethodLabels[payment.payment_method] || payment.payment_method})</span>
+                                    {payment.notes && (
+                                      <p className="text-xs text-slate-600 mt-1">{payment.notes}</p>
+                                    )}
                                   </div>
-                                  <span className="font-semibold text-green-700">{formatCurrency(payment.amount)}</span>
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-semibold text-green-700">{formatCurrency(payment.amount)}</span>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-6 w-6"
+                                      onClick={() => setEditingPartnerPayment(payment)}
+                                    >
+                                      <Pencil className="w-3 h-3" />
+                                    </Button>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-6 w-6 text-red-600"
+                                      onClick={() => setDeletingPartnerPayment(payment)}
+                                    >
+                                      <Trash2 className="w-3 h-3" />
+                                    </Button>
+                                  </div>
                                 </div>
                               ))}
                           </div>
