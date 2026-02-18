@@ -336,11 +336,18 @@ export default function FinancialPage() {
 
   // Cálculo de empresas parceiras com débitos
   const partnerCompaniesWithDebt = partnerCompanies.map(company => {
+    // Projetos vinculados a esta empresa parceira
     const linkedProjects = projects.filter(p => p.partner_company_id === company.id);
+    
+    // Total recebido de clientes para TODOS os projetos vinculados
     const totalReceived = linkedProjects.reduce((sum, p) => sum + (p.received_from_client || 0), 0);
+    
+    // Total já pago à empresa parceira
     const totalPaid = partnerCompanyPayments
       .filter(p => p.partner_company_id === company.id)
       .reduce((sum, p) => sum + (p.amount || 0), 0);
+    
+    // Saldo a pagar = total recebido - já pago
     const amountOwed = Math.max(0, totalReceived - totalPaid);
     
     return { 
@@ -350,7 +357,7 @@ export default function FinancialPage() {
       totalPaid, 
       amountOwed 
     };
-  }).filter(p => p.amountOwed > 0 || p.totalPaid > 0);
+  }).filter(p => p.linkedProjects.length > 0);
 
   return (
     <div className="min-h-screen bg-slate-50 p-6">
