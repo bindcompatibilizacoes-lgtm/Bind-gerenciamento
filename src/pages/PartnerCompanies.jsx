@@ -473,6 +473,23 @@ export default function PartnerCompanies() {
         </DialogContent>
       </Dialog>
 
+      {/* Edit Payment Dialog */}
+      <Dialog open={!!editingPayment} onOpenChange={() => setEditingPayment(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Editar Pagamento</DialogTitle>
+          </DialogHeader>
+          {editingPayment && (
+            <PartnerCompanyPaymentForm
+              payment={editingPayment}
+              onSubmit={(data) => updatePaymentMutation.mutate({ id: editingPayment.id, data })}
+              onCancel={() => setEditingPayment(null)}
+              isLoading={updatePaymentMutation.isPending}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+
       {/* Delete Confirmation */}
       <AlertDialog open={!!deletingCompany} onOpenChange={() => setDeletingCompany(null)}>
         <AlertDialogContent>
@@ -487,6 +504,27 @@ export default function PartnerCompanies() {
             <AlertDialogAction
               className="bg-red-600 hover:bg-red-700"
               onClick={() => deleteMutation.mutate(deletingCompany.id)}
+            >
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Delete Payment Confirmation */}
+      <AlertDialog open={!!deletingPayment} onOpenChange={() => setDeletingPayment(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir este pagamento? Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-red-600 hover:bg-red-700"
+              onClick={() => deletePaymentMutation.mutate(deletingPayment.id)}
             >
               Excluir
             </AlertDialogAction>
