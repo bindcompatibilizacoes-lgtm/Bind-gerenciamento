@@ -31,7 +31,6 @@ export default function FinancialPage() {
   const [showPaymentDialog, setShowPaymentDialog] = useState(false);
   const [editingPayment, setEditingPayment] = useState(null);
   const [deletingPayment, setDeletingPayment] = useState(null);
-  const [selectedClient, setSelectedClient] = useState(null);
   const [selectedProfessional, setSelectedProfessional] = useState(null);
   const [showExpenseDialog, setShowExpenseDialog] = useState(false);
   const [editingExpense, setEditingExpense] = useState(null);
