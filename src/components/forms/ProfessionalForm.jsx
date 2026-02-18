@@ -9,15 +9,16 @@ import { Loader2 } from "lucide-react";
 
 const specialties = [
   { value: "architectural", label: "Arquitetônico" },
+  { value: "architectural_survey", label: "Levantamento arquitetônico" },
   { value: "structural", label: "Estrutural" },
   { value: "electrical", label: "Elétrico" },
   { value: "hydrosanitary", label: "Hidrossanitário" },
   { value: "fireprotection", label: "Prevenção de incêndio" },
-  { value: "survey", label: "Sondagem" },
-  { value: "topography", label: "Topografia" },
   { value: "lighting", label: "Luminotécnico" },
   { value: "hvac", label: "HVAC" },
   { value: "landscaping", label: "Paisagismo" },
+  { value: "survey", label: "Sondagem" },
+  { value: "topography", label: "Topografia" },
   { value: "foundation", label: "Fundação" },
   { value: "interiors", label: "Interiores" },
   { value: "compatibility", label: "Compatibilização" }

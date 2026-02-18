@@ -12,15 +12,16 @@ import { useQuery } from "@tanstack/react-query";
 
 const disciplineLabels = {
   architectural: "Arquitetônico",
+  architectural_survey: "Levantamento arquitetônico",
   structural: "Estrutural",
   electrical: "Elétrico",
   hydrosanitary: "Hidrossanitário",
   fireprotection: "Prevenção de incêndio",
-  survey: "Sondagem",
-  topography: "Topografia",
   lighting: "Luminotécnico",
   hvac: "HVAC",
   landscaping: "Paisagismo",
+  survey: "Sondagem",
+  topography: "Topografia",
   foundation: "Fundação",
   interiors: "Interiores",
   compatibility: "Compatibilização"
