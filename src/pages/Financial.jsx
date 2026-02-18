@@ -1327,7 +1327,71 @@ export default function FinancialPage() {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-      </div>
-    </div>
-  );
-}
+
+        {/* Edit Partner Payment Dialog */}
+        <Dialog open={!!editingPartnerPayment} onOpenChange={() => setEditingPartnerPayment(null)}>
+          <DialogContent className="max-w-lg">
+            <DialogHeader>
+              <DialogTitle>Editar Pagamento</DialogTitle>
+            </DialogHeader>
+            <div className="sr-only">Formulário para editar pagamento de empresa parceira</div>
+            {editingPartnerPayment && (
+              <PartnerCompanyPaymentForm
+                payment={editingPartnerPayment}
+                onSubmit={(data) => updatePartnerPaymentMutation.mutate({ id: editingPartnerPayment.id, data })}
+                onCancel={() => setEditingPartnerPayment(null)}
+                isLoading={updatePartnerPaymentMutation.isPending}
+              />
+            )}
+          </DialogContent>
+        </Dialog>
+
+        {/* Add Partner Payment Dialog */}
+        <Dialog open={!!showPartnerPaymentDialog} onOpenChange={() => setShowPartnerPaymentDialog(null)}>
+          <DialogContent className="max-w-lg">
+            <DialogHeader>
+              <DialogTitle>Registrar Pagamento - {showPartnerPaymentDialog?.name}</DialogTitle>
+            </DialogHeader>
+            <div className="sr-only">Formulário para registrar pagamento de empresa parceira</div>
+            {showPartnerPaymentDialog && (
+              <PartnerCompanyPaymentForm
+                onSubmit={(data) => {
+                  base44.entities.PartnerCompanyPayment.create({
+                    ...data,
+                    partner_company_id: showPartnerPaymentDialog.id
+                  }).then(() => {
+                    queryClient.invalidateQueries({ queryKey: ['partnerCompanyPayments'] });
+                    setShowPartnerPaymentDialog(null);
+                  });
+                }}
+                onCancel={() => setShowPartnerPaymentDialog(null)}
+                isLoading={false}
+              />
+            )}
+          </DialogContent>
+        </Dialog>
+
+        {/* Delete Partner Payment Confirmation */}
+        <AlertDialog open={!!deletingPartnerPayment} onOpenChange={() => setDeletingPartnerPayment(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
+              <AlertDialogDescription>
+                Tem certeza que deseja excluir este pagamento? Esta ação não pode ser desfeita.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => deletingPartnerPayment && deletePartnerPaymentMutation.mutate(deletingPartnerPayment.id)}
+                className="bg-red-600 hover:bg-red-700"
+              >
+                Excluir
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+        </div>
+        </div>
+        );
+        }
