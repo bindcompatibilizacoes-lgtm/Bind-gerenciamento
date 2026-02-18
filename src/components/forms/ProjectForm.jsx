@@ -11,12 +11,18 @@ import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 
 const disciplines = [
-  { value: "architecture", label: "Arquitetura" },
+  { value: "architectural", label: "Arquitetônico" },
   { value: "structural", label: "Estrutural" },
-  { value: "hydrosanitary", label: "Hidrossanitário" },
   { value: "electrical", label: "Elétrico" },
+  { value: "hydrosanitary", label: "Hidrossanitário" },
+  { value: "fireprotection", label: "Prevenção de incêndio" },
   { value: "survey", label: "Sondagem" },
-  { value: "topography", label: "Topografia" }
+  { value: "lighting", label: "Luminotécnico" },
+  { value: "hvac", label: "HVAC" },
+  { value: "landscaping", label: "Paisagismo" },
+  { value: "foundation", label: "Fundação" },
+  { value: "interiors", label: "Interiores" },
+  { value: "compatibility", label: "Compatibilização" }
 ];
 
 const statuses = [
