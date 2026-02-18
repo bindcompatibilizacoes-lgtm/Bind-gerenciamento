@@ -19,6 +19,7 @@ import {
   ChevronUp
 } from "lucide-react";
 import ProfessionalForm from "@/components/forms/ProfessionalForm";
+import SortSelect from "@/components/ui/sort-select";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -55,12 +56,13 @@ export default function Professionals() {
   const [editingProfessional, setEditingProfessional] = useState(null);
   const [deletingProfessional, setDeletingProfessional] = useState(null);
   const [search, setSearch] = useState("");
+  const [sortOrder, setSortOrder] = useState("name");
   const [expandedProfessional, setExpandedProfessional] = useState(null);
   const queryClient = useQueryClient();
 
   const { data: professionals = [] } = useQuery({
-    queryKey: ['professionals'],
-    queryFn: () => base44.entities.Professional.list('-created_date')
+    queryKey: ['professionals', sortOrder],
+    queryFn: () => base44.entities.Professional.list(sortOrder)
   });
 
   const { data: projects = [] } = useQuery({
@@ -130,14 +132,26 @@ export default function Professionals() {
           </Button>
         </div>
 
-        {/* Search */}
-        <div className="relative mb-6">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-          <Input
-            placeholder="Buscar profissionais..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-10 bg-white border-slate-200"
+        {/* Search and Sort */}
+        <div className="flex flex-col md:flex-row gap-4 mb-6">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+            <Input
+              placeholder="Buscar profissionais..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-10 bg-white border-slate-200"
+            />
+          </div>
+          <SortSelect
+            value={sortOrder}
+            onValueChange={setSortOrder}
+            options={[
+              { value: "name", label: "Nome (A → Z)" },
+              { value: "-name", label: "Nome (Z → A)" },
+              { value: "-created_date", label: "Mais recentes" },
+              { value: "created_date", label: "Mais antigos" }
+            ]}
           />
         </div>
 
