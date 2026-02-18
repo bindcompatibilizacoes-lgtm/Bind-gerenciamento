@@ -15,8 +15,8 @@ const paymentMethodOptions = [
   { value: "boleto", label: "Boleto" }
 ];
 
-export default function PartnerCompanyPaymentForm({ onSubmit, onCancel, isLoading }) {
-  const [formData, setFormData] = useState({
+export default function PartnerCompanyPaymentForm({ payment, onSubmit, onCancel, isLoading }) {
+  const [formData, setFormData] = useState(payment || {
     amount: 0,
     payment_date: new Date().toISOString().split('T')[0],
     payment_method: "transfer",
@@ -25,6 +25,10 @@ export default function PartnerCompanyPaymentForm({ onSubmit, onCancel, isLoadin
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (formData.amount <= 0) {
+      alert("Informe um valor válido");
+      return;
+    }
     onSubmit(formData);
   };
 
