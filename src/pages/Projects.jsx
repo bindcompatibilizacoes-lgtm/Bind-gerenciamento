@@ -27,7 +27,7 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
 const disciplineLabels = {
-  architectural: "Arquitetura",
+  architecture: "Arquitetura",
   structural: "Estrutural",
   hydrosanitary: "Hidrossanitário",
   electrical: "Elétrico",
@@ -241,7 +241,7 @@ export default function Projects() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Todas disciplinas</SelectItem>
-                <SelectItem value="architectural">Arquitetura</SelectItem>
+                <SelectItem value="architecture">Arquitetura</SelectItem>
                 <SelectItem value="structural">Estrutural</SelectItem>
                 <SelectItem value="hydrosanitary">Hidrossanitário</SelectItem>
                 <SelectItem value="electrical">Elétrico</SelectItem>
