@@ -335,21 +335,50 @@ export default function PartnerCompanies() {
               </div>
 
               <div className="space-y-3">
-                <div className="flex justify-between items-center">
-                  <h3 className="font-semibold text-slate-900">Projetos Vinculados</h3>
-                </div>
+                <h3 className="font-semibold text-slate-900">Distribuição por Projetos Vinculados</h3>
                 {getCompanyLinkedProjects(viewingPayments.id).length === 0 ? (
                   <div className="text-center py-6 text-slate-500 bg-slate-50 rounded-lg">
                     Nenhum projeto vinculado
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    {getCompanyLinkedProjects(viewingPayments.id).map((project) => (
-                      <div key={project.id} className="p-3 bg-slate-50 rounded-lg border border-slate-200">
-                        <p className="font-medium text-slate-900">{project.name}</p>
-                        <p className="text-sm text-slate-600">Recebido: {formatCurrency(project.received_from_client || 0)}</p>
-                      </div>
-                    ))}
+                    {getCompanyLinkedProjects(viewingPayments.id).map((project) => {
+                      const projectReceived = project.received_from_client || 0;
+                      const allProjectsReceived = getCompanyLinkedProjects(viewingPayments.id)
+                        .reduce((sum, p) => sum + (p.received_from_client || 0), 0);
+                      const totalPaidToCompany = getCompanyPaymentHistory(viewingPayments.id)
+                        .reduce((sum, p) => sum + (p.amount || 0), 0);
+                      const projectShare = allProjectsReceived > 0 ? (projectReceived / allProjectsReceived) * totalPaidToCompany : 0;
+
+                      return (
+                        <div key={project.id} className="p-4 bg-gradient-to-r from-slate-50 to-blue-50 rounded-lg border border-slate-200">
+                          <div className="flex justify-between items-start mb-3">
+                            <div>
+                              <p className="font-semibold text-slate-900">{project.name}</p>
+                              <p className="text-xs text-slate-500 mt-0.5">Cliente: {project.client_id}</p>
+                            </div>
+                            <Badge variant="outline">{project.status}</Badge>
+                          </div>
+
+                          <div className="grid grid-cols-3 gap-2 mb-2">
+                            <div className="bg-white rounded p-2 border border-slate-200">
+                              <p className="text-xs text-slate-600 mb-0.5">Recebido</p>
+                              <p className="font-semibold text-blue-600">{formatCurrency(projectReceived)}</p>
+                            </div>
+                            <div className="bg-white rounded p-2 border border-slate-200">
+                              <p className="text-xs text-slate-600 mb-0.5">Percentual</p>
+                              <p className="font-semibold text-slate-900">
+                                {allProjectsReceived > 0 ? ((projectReceived / allProjectsReceived) * 100).toFixed(1) : '0'}%
+                              </p>
+                            </div>
+                            <div className="bg-white rounded p-2 border border-slate-200">
+                              <p className="text-xs text-slate-600 mb-0.5">Já Abatido</p>
+                              <p className="font-semibold text-green-600">{formatCurrency(projectShare)}</p>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>
