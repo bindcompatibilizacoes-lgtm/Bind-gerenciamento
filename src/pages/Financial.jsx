@@ -41,9 +41,6 @@ export default function FinancialPage() {
   const [deletingExpensePayment, setDeletingExpensePayment] = useState(null);
   const [showDistributionDialog, setShowDistributionDialog] = useState(false);
   const [deletingDistribution, setDeletingDistribution] = useState(null);
-  const [editingPartnerPayment, setEditingPartnerPayment] = useState(null);
-  const [deletingPartnerPayment, setDeletingPartnerPayment] = useState(null);
-  const [showPartnerPaymentDialog, setShowPartnerPaymentDialog] = useState(null);
 
   const queryClient = useQueryClient();
 
