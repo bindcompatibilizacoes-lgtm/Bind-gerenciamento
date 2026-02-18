@@ -96,10 +96,7 @@ export default function FinancialPage() {
     queryFn: () => base44.entities.Partner.list(),
   });
 
-  const { data: partnerCompanyPayments = [] } = useQuery({
-    queryKey: ['partnerCompanyPayments'],
-    queryFn: () => base44.entities.PartnerCompanyPayment.list('-payment_date'),
-  });
+
 
   const createPaymentMutation = useMutation({
     mutationFn: (paymentData) => base44.entities.Payment.create(paymentData),
