@@ -149,47 +149,48 @@ export default function ProjectWorkflow() {
         ))}
       </div>
 
-      <Dialog open={!!editingProject} onOpenChange={() => setEditingProject(null)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Alterar Status do Projeto</DialogTitle>
-          </DialogHeader>
+      <Dialog open={!!editingDiscipline} onOpenChange={() => setEditingDiscipline(null)}>
+         <DialogContent className="sm:max-w-md">
+           <DialogHeader>
+             <DialogTitle>Alterar Status da Disciplina</DialogTitle>
+           </DialogHeader>
 
-          <div className="space-y-4 mt-4">
-            <div>
-              <p className="text-sm text-slate-600 mb-2">Projeto: <span className="font-semibold">{editingProject?.name}</span></p>
-            </div>
+           <div className="space-y-4 mt-4">
+             <div className="space-y-2">
+               <p className="text-sm text-slate-600">Projeto: <span className="font-semibold">{editingDiscipline?.project?.name}</span></p>
+               <p className="text-sm text-slate-600">Disciplina: <span className="font-semibold">{editingDiscipline?.discipline}</span></p>
+             </div>
 
-            <div className="space-y-2">
-              <Label>Novo Status</Label>
-              <Select value={selectedStatus} onValueChange={setSelectedStatus}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="in_progress">Andamento</SelectItem>
-                  <SelectItem value="review">Revisão</SelectItem>
-                  <SelectItem value="awaiting_interiors">Aguardando Interiores</SelectItem>
-                  <SelectItem value="compatibility">Em compatibilização</SelectItem>
-                  <SelectItem value="completed">Finalizado</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+             <div className="space-y-2">
+               <Label>Novo Status</Label>
+               <Select value={selectedStatus} onValueChange={setSelectedStatus}>
+                 <SelectTrigger>
+                   <SelectValue />
+                 </SelectTrigger>
+                 <SelectContent>
+                   <SelectItem value="in_progress">Andamento</SelectItem>
+                   <SelectItem value="review">Revisão</SelectItem>
+                   <SelectItem value="awaiting_interiors">Aguardando Interiores</SelectItem>
+                   <SelectItem value="compatibility">Em compatibilização</SelectItem>
+                   <SelectItem value="completed">Finalizado</SelectItem>
+                 </SelectContent>
+               </Select>
+             </div>
 
-            <div className="flex justify-end gap-3 pt-4">
-              <Button type="button" variant="outline" onClick={() => setEditingProject(null)}>
-                Cancelar
-              </Button>
-              <Button 
-                onClick={handleStatusChange}
-                disabled={updateProjectMutation.isPending || !selectedStatus}
-              >
-                Salvar
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+             <div className="flex justify-end gap-3 pt-4">
+               <Button type="button" variant="outline" onClick={() => setEditingDiscipline(null)}>
+                 Cancelar
+               </Button>
+               <Button 
+                 onClick={handleStatusChange}
+                 disabled={updateProjectMutation.isPending || !selectedStatus}
+               >
+                 Salvar
+               </Button>
+             </div>
+           </div>
+         </DialogContent>
+       </Dialog>
     </div>
   );
 }
