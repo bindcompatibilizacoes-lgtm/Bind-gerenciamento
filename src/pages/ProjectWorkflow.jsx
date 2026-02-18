@@ -38,7 +38,7 @@ const statusColors = {
 };
 
 export default function ProjectWorkflow() {
-  const [editingProject, setEditingProject] = useState(null);
+  const [editingDiscipline, setEditingDiscipline] = useState(null);
   const [selectedStatus, setSelectedStatus] = useState('');
   const queryClient = useQueryClient();
 
@@ -56,30 +56,53 @@ export default function ProjectWorkflow() {
     mutationFn: ({ id, data }) => base44.entities.Project.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['projects'] });
-      setEditingProject(null);
+      setEditingDiscipline(null);
     },
   });
-
-  const handleStatusChange = () => {
-    if (editingProject && selectedStatus) {
-      updateProjectMutation.mutate({
-        id: editingProject.id,
-        data: { status: selectedStatus }
-      });
-    }
-  };
 
   const getClientName = (clientId) => {
     return clients.find(c => c.id === clientId)?.name || '-';
   };
 
-  const projectsByStatus = {
-    in_progress: projects.filter(p => p.status === 'in_progress'),
-    review: projects.filter(p => p.status === 'review'),
-    awaiting_interiors: projects.filter(p => p.status === 'awaiting_interiors'),
-    compatibility: projects.filter(p => p.status === 'compatibility'),
-    completed: projects.filter(p => p.status === 'completed'),
+  const handleStatusChange = () => {
+    if (editingDiscipline) {
+      const { project, discipline } = editingDiscipline;
+      const updatedDisciplines = project.discipline_professionals.map(dp => 
+        dp.discipline === discipline ? { ...dp, status: selectedStatus } : dp
+      );
+      
+      updateProjectMutation.mutate({
+        id: project.id,
+        data: { discipline_professionals: updatedDisciplines }
+      });
+    }
   };
+
+  // Flatten disciplines from all projects into a single structure
+  const allDisciplines = {};
+  
+  projects.forEach(project => {
+    if (project.discipline_professionals && project.discipline_professionals.length > 0) {
+      project.discipline_professionals.forEach(dp => {
+        if (!allDisciplines[dp.status]) {
+          allDisciplines[dp.status] = [];
+        }
+        allDisciplines[dp.status].push({
+          project,
+          discipline: dp.discipline,
+          disciplineData: dp
+        });
+      });
+    }
+  });
+
+  // Ensure all statuses exist
+  const statusOrder = ['in_progress', 'review', 'awaiting_interiors', 'compatibility', 'completed'];
+  statusOrder.forEach(status => {
+    if (!allDisciplines[status]) {
+      allDisciplines[status] = [];
+    }
+  });
 
   return (
     <div className="space-y-6">
