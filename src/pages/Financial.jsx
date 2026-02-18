@@ -194,6 +194,22 @@ export default function FinancialPage() {
     },
   });
 
+  const updatePartnerPaymentMutation = useMutation({
+    mutationFn: ({ id, data }) => base44.entities.PartnerCompanyPayment.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['partnerCompanyPayments'] });
+      setEditingPartnerPayment(null);
+    },
+  });
+
+  const deletePartnerPaymentMutation = useMutation({
+    mutationFn: (id) => base44.entities.PartnerCompanyPayment.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['partnerCompanyPayments'] });
+      setDeletingPartnerPayment(null);
+    },
+  });
+
   const handleSubmitPayment = (paymentData) => {
     if (editingPayment) {
       updatePaymentMutation.mutate({ id: editingPayment.id, paymentData });
