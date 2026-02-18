@@ -199,10 +199,16 @@ export default function FinancialPage() {
   };
 
   const getClientName = (clientId) => {
-    const project = projects.find(p => p.client_id === clientId);
-    if (!project) return "-";
-    const client = clients?.find(c => c.id === clientId) || { name: "-" };
-    return client?.name || "-";
+    // Encontra o cliente pelo payment
+    const payment = payments.find(p => p.client_id === clientId);
+    if (payment) {
+      const project = projects.find(pr => pr.id === payment.project_id);
+      if (project && project.client_id === clientId) {
+        const client = clients?.find(c => c.id === clientId);
+        return client?.name || "-";
+      }
+    }
+    return "-";
   };
 
   const getProfessionalName = (professionalId) => {
