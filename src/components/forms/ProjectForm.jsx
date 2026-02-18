@@ -16,8 +16,7 @@ const disciplines = [
   { value: "hydrosanitary", label: "Hidrossanitário" },
   { value: "electrical", label: "Elétrico" },
   { value: "survey", label: "Sondagem" },
-  { value: "topography", label: "Topografia" },
-  { value: "compatibility", label: "Compatibilização" }
+  { value: "topography", label: "Topografia" }
 ];
 
 const statuses = [
