@@ -418,8 +418,9 @@ export default function FinancialPage() {
 
         {/* Tabs */}
          <Tabs defaultValue="transactions" className="space-y-6">
-           <TabsList className="grid w-full grid-cols-5">
+           <TabsList className="grid w-full grid-cols-6">
              <TabsTrigger value="transactions">Transações</TabsTrigger>
+             <TabsTrigger value="projects">Projetos</TabsTrigger>
              <TabsTrigger value="expenses">Gastos Mensais</TabsTrigger>
              <TabsTrigger value="expense-payments">Pagamentos de Gastos</TabsTrigger>
              <TabsTrigger value="partner-payments">Pagamentos Parceiros</TabsTrigger>
@@ -685,6 +686,125 @@ export default function FinancialPage() {
             </CardContent>
           </Card>
         </div>
+          </TabsContent>
+
+          <TabsContent value="projects" className="space-y-6">
+            <div className="space-y-4">
+              <div>
+                <h2 className="text-xl font-semibold text-slate-900">Controle por Projetos</h2>
+                <p className="text-sm text-slate-500 mt-1">Valores recebidos do cliente, pagos aos profissionais e saldo de cada projeto</p>
+              </div>
+
+              {projects.length === 0 ? (
+                <Card className="p-8">
+                  <p className="text-slate-500 text-center italic">Nenhum projeto cadastrado</p>
+                </Card>
+              ) : (
+                <div className="grid grid-cols-1 gap-4">
+                  {projects.map(project => {
+                    const clientName = getClientName(project.client_id);
+                    const projectReceivedPayments = payments.filter(p => 
+                      p.type === "received_from_client" && p.project_id === project.id
+                    );
+                    const projectPaidPayments = payments.filter(p => 
+                      p.type === "paid_to_professional" && p.project_id === project.id
+                    );
+                    const totalReceived = projectReceivedPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
+                    const totalPaid = projectPaidPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
+                    const balance = totalReceived - totalPaid;
+
+                    return (
+                      <Card key={project.id} className="p-6 border-l-4 border-l-slate-300">
+                        <div className="space-y-4">
+                          <div className="flex justify-between items-start">
+                            <div>
+                              <h3 className="text-lg font-semibold text-slate-900">{project.name}</h3>
+                              <p className="text-sm text-slate-600 mt-1">Cliente: {clientName}</p>
+                            </div>
+                            <div className="text-right">
+                              <div className={`text-3xl font-bold ${balance >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                                {formatCurrency(balance)}
+                              </div>
+                              <p className="text-xs text-slate-600 mt-1">Saldo</p>
+                            </div>
+                          </div>
+
+                          <div className="bg-gradient-to-r from-blue-50 to-slate-50 rounded-lg p-4 border border-slate-200">
+                            <div className="grid grid-cols-3 gap-4 text-center">
+                              <div>
+                                <p className="text-xs text-slate-600 mb-1">Recebido do Cliente</p>
+                                <p className="text-xl font-semibold text-blue-700">{formatCurrency(totalReceived)}</p>
+                              </div>
+                              <div className="flex items-center justify-center">
+                                <span className="text-2xl text-slate-400">−</span>
+                              </div>
+                              <div>
+                                <p className="text-xs text-slate-600 mb-1">Pago aos Profissionais</p>
+                                <p className="text-xl font-semibold text-red-700">{formatCurrency(totalPaid)}</p>
+                              </div>
+                            </div>
+                            <div className="mt-3 pt-3 border-t border-slate-300 flex justify-center">
+                              <div>
+                                <p className="text-xs text-slate-600 mb-1">= SALDO</p>
+                                <p className={`text-2xl font-bold ${balance >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                                  {formatCurrency(balance)}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                              <p className="text-sm font-semibold text-green-700 flex items-center gap-2">
+                                <ArrowDownCircle className="w-4 h-4" />
+                                Recebimentos ({projectReceivedPayments.length})
+                              </p>
+                              {projectReceivedPayments.length === 0 ? (
+                                <p className="text-xs text-slate-500 italic bg-slate-50 rounded p-2">Nenhum recebimento registrado</p>
+                              ) : (
+                                <div className="space-y-1">
+                                  {projectReceivedPayments.map(payment => (
+                                    <div key={payment.id} className="flex justify-between items-center p-2 bg-green-50 rounded border border-green-100 text-sm">
+                                      <span className="text-slate-700">
+                                        {format(new Date(payment.payment_date), "dd/MM/yyyy", { locale: ptBR })}
+                                      </span>
+                                      <span className="font-semibold text-green-700">{formatCurrency(payment.amount)}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="space-y-2">
+                              <p className="text-sm font-semibold text-red-700 flex items-center gap-2">
+                                <ArrowUpCircle className="w-4 h-4" />
+                                Pagamentos ({projectPaidPayments.length})
+                              </p>
+                              {projectPaidPayments.length === 0 ? (
+                                <p className="text-xs text-slate-500 italic bg-slate-50 rounded p-2">Nenhum pagamento registrado</p>
+                              ) : (
+                                <div className="space-y-1">
+                                  {projectPaidPayments.map(payment => (
+                                    <div key={payment.id} className="flex justify-between items-center p-2 bg-red-50 rounded border border-red-100 text-sm">
+                                      <div>
+                                        <span className="text-slate-700">
+                                          {getProfessionalName(payment.professional_id)}
+                                        </span>
+                                      </div>
+                                      <span className="font-semibold text-red-700">{formatCurrency(payment.amount)}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </Card>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </TabsContent>
 
           <TabsContent value="expenses" className="space-y-6">
