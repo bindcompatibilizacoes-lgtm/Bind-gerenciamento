@@ -12,7 +12,7 @@ import { createPageUrl } from "@/utils";
 import PaymentForm from "../components/forms/PaymentForm";
 import MonthlyExpenseForm from "../components/forms/MonthlyExpenseForm";
 import ExpensePaymentForm from "../components/forms/ExpensePaymentForm";
-import PartnerCompanyPaymentForm from "../components/forms/PartnerCompanyPaymentForm";
+
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import SortSelect from "@/components/ui/sort-select";
