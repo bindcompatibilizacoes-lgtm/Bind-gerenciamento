@@ -307,82 +307,125 @@ export default function PartnerCompanies() {
 
       {/* Payments Dialog */}
       <Dialog open={!!viewingPayments} onOpenChange={() => setViewingPayments(null)}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Pagamentos - {viewingPayments?.name}</DialogTitle>
           </DialogHeader>
           {viewingPayments && (
             <div className="space-y-4">
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <Card className="p-4 bg-blue-50 border-blue-200">
-                  <div className="text-sm text-blue-600 mb-1">Valor Mensal</div>
-                  <div className="text-xl font-semibold text-blue-900">
-                    {formatCurrency(viewingPayments.monthly_payment)}
-                  </div>
-                </Card>
-                <Card className="p-4 bg-green-50 border-green-200">
-                  <div className="text-sm text-green-600 mb-1">Total Pago</div>
-                  <div className="text-xl font-semibold text-green-900">
-                    {formatCurrency(getTotalPaid(viewingPayments.id))}
+                  <div className="text-sm text-blue-600 mb-1">Projetos Vinculados</div>
+                  <div className="text-2xl font-semibold text-blue-900">
+                    {getCompanyLinkedProjects(viewingPayments.id).length}
                   </div>
                 </Card>
                 <Card className="p-4 bg-orange-50 border-orange-200">
-                  <div className="text-sm text-orange-600 mb-1">A Pagar (Anual)</div>
-                  <div className="text-xl font-semibold text-orange-900">
-                    {formatCurrency(getExpectedAnnualPayment(viewingPayments) - getTotalPaid(viewingPayments.id))}
+                  <div className="text-sm text-orange-600 mb-1">A Pagar</div>
+                  <div className="text-2xl font-semibold text-orange-900">
+                    {formatCurrency(getCompanyAmountOwed(viewingPayments.id))}
+                  </div>
+                </Card>
+                <Card className="p-4 bg-green-50 border-green-200">
+                  <div className="text-sm text-green-600 mb-1">Já Pago</div>
+                  <div className="text-2xl font-semibold text-green-900">
+                    {formatCurrency(getCompanyPaymentHistory(viewingPayments.id).reduce((sum, p) => sum + (p.amount || 0), 0))}
                   </div>
                 </Card>
               </div>
 
-              <div className="space-y-2">
-                <h3 className="font-semibold text-slate-900">Histórico de Pagamentos</h3>
-                {getCompanyPayments(viewingPayments.id).length === 0 ? (
-                <div className="text-center py-8 text-slate-500 bg-slate-50 rounded-lg">
-                  Nenhum pagamento registrado
+              <div className="space-y-3">
+                <div className="flex justify-between items-center">
+                  <h3 className="font-semibold text-slate-900">Projetos Vinculados</h3>
                 </div>
-              ) : (
-                <div className="border rounded-lg overflow-hidden">
-                  <Table>
-                    <TableHeader>
-                      <TableRow className="bg-slate-50">
-                        <TableHead>Data</TableHead>
-                        <TableHead>Valor</TableHead>
-                        <TableHead>Método</TableHead>
-                        <TableHead>Observações</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {getCompanyPayments(viewingPayments.id)
-                        .sort((a, b) => new Date(b.payment_date) - new Date(a.payment_date))
-                        .map((payment) => (
-                          <TableRow key={payment.id}>
-                            <TableCell>
-                              {new Date(payment.payment_date).toLocaleDateString('pt-BR')}
-                            </TableCell>
-                            <TableCell className="font-medium text-green-600">
-                              {formatCurrency(payment.amount)}
-                            </TableCell>
-                            <TableCell className="text-sm text-slate-600">
-                              {payment.payment_method === 'transfer' ? 'Transferência' :
-                               payment.payment_method === 'pix' ? 'PIX' :
-                               payment.payment_method === 'cash' ? 'Dinheiro' :
-                               payment.payment_method === 'check' ? 'Cheque' :
-                               payment.payment_method === 'card' ? 'Cartão' :
-                               payment.payment_method === 'boleto' ? 'Boleto' :
-                               payment.payment_method || '—'}
-                            </TableCell>
-                            <TableCell className="text-sm text-slate-600">
-                              {payment.notes || "—"}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                    </TableBody>
-                  </Table>
+                {getCompanyLinkedProjects(viewingPayments.id).length === 0 ? (
+                  <div className="text-center py-6 text-slate-500 bg-slate-50 rounded-lg">
+                    Nenhum projeto vinculado
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {getCompanyLinkedProjects(viewingPayments.id).map((project) => (
+                      <div key={project.id} className="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                        <p className="font-medium text-slate-900">{project.name}</p>
+                        <p className="text-sm text-slate-600">Recebido: {formatCurrency(project.received_from_client || 0)}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-3">
+                <div className="flex justify-between items-center">
+                  <h3 className="font-semibold text-slate-900">Histórico de Pagamentos</h3>
+                  <Button 
+                    size="sm"
+                    onClick={() => setShowPaymentDialog(viewingPayments)}
+                  >
+                    <Plus className="w-4 h-4 mr-1" />
+                    Registrar Pagamento
+                  </Button>
                 </div>
-              )}
+                {getCompanyPaymentHistory(viewingPayments.id).length === 0 ? (
+                  <div className="text-center py-6 text-slate-500 bg-slate-50 rounded-lg">
+                    Nenhum pagamento registrado
+                  </div>
+                ) : (
+                  <div className="border rounded-lg overflow-hidden">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="bg-slate-50">
+                          <TableHead>Data</TableHead>
+                          <TableHead>Valor</TableHead>
+                          <TableHead>Método</TableHead>
+                          <TableHead>Observações</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {getCompanyPaymentHistory(viewingPayments.id)
+                          .sort((a, b) => new Date(b.payment_date) - new Date(a.payment_date))
+                          .map((payment) => (
+                            <TableRow key={payment.id}>
+                              <TableCell>
+                                {new Date(payment.payment_date).toLocaleDateString('pt-BR')}
+                              </TableCell>
+                              <TableCell className="font-medium text-green-600">
+                                {formatCurrency(payment.amount)}
+                              </TableCell>
+                              <TableCell className="text-sm text-slate-600">
+                                {payment.payment_method === 'transfer' ? 'Transferência' :
+                                 payment.payment_method === 'pix' ? 'PIX' :
+                                 payment.payment_method === 'cash' ? 'Dinheiro' :
+                                 payment.payment_method === 'check' ? 'Cheque' :
+                                 payment.payment_method === 'card' ? 'Cartão' :
+                                 payment.payment_method === 'boleto' ? 'Boleto' :
+                                 payment.payment_method || '—'}
+                              </TableCell>
+                              <TableCell className="text-sm text-slate-600">
+                                {payment.notes || "—"}
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
               </div>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Payment Dialog */}
+      <Dialog open={!!showPaymentDialog} onOpenChange={() => setShowPaymentDialog(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Registrar Pagamento - {showPaymentDialog?.name}</DialogTitle>
+          </DialogHeader>
+          <PartnerCompanyPaymentForm
+            onSubmit={(data) => createPaymentMutation.mutate(data)}
+            onCancel={() => setShowPaymentDialog(null)}
+            isLoading={createPaymentMutation.isPending}
+          />
         </DialogContent>
       </Dialog>
 
@@ -406,6 +449,6 @@ export default function PartnerCompanies() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
-  );
-}
+      </div>
+      );
+      }
