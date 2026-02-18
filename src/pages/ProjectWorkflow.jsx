@@ -4,7 +4,6 @@ import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ArrowRight } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -114,17 +113,17 @@ export default function ProjectWorkflow() {
       {/* Kanban Board */}
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 pb-6">
         {statusOrder.map(status => (
-          <div key={status} className={`${statusColors[status]} rounded-lg p-4 border-2 min-h-[600px] flex flex-col`}>
+          <div key={status} className={`${statusColors[status]} rounded-lg p-4 border-2 flex flex-col h-[70vh]`}>
             {/* Column Header */}
-            <div className="mb-4 pb-4 border-b-2 border-current border-opacity-20">
+            <div className="mb-4 pb-4 border-b-2 border-current border-opacity-20 flex-shrink-0">
               <h3 className="font-bold text-slate-900 text-sm mb-2">{statusLabels[status]}</h3>
               <Badge className={`${statusColors[status]} text-xs font-semibold`}>
                 {allDisciplines[status].length} {allDisciplines[status].length === 1 ? 'disciplina' : 'disciplinas'}
               </Badge>
             </div>
 
-            {/* Cards Container */}
-            <div className="space-y-3 flex-1 overflow-y-auto">
+            {/* Cards Container - Individual Scroll */}
+            <div className="space-y-3 overflow-y-auto flex-1 pr-2">
               {allDisciplines[status].length === 0 ? (
                 <div className="text-center py-8 text-slate-500 text-sm italic">
                   Nenhuma disciplina neste status
