@@ -202,6 +202,15 @@ export default function PartnerCompanies() {
                           <div className="flex items-center justify-center gap-1">
                             <Button
                               variant="ghost"
+                              size="sm"
+                              className="h-8"
+                              onClick={() => window.location.href = '/partner-company-payments'}
+                            >
+                              <DollarSign className="w-4 h-4 mr-1" />
+                              Pagamentos
+                            </Button>
+                            <Button
+                              variant="ghost"
                               size="icon"
                               className="h-8 w-8"
                               onClick={() => setEditingCompany(company)}

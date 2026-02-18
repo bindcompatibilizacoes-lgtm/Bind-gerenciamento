@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Pencil, Trash2, ArrowDownCircle, ArrowUpCircle, DollarSign, ChevronRight, FileText, Download, Calendar, TrendingUp, Wallet, CheckCircle2 } from "lucide-react";
+import { Plus, Pencil, Trash2, ArrowDownCircle, ArrowUpCircle, DollarSign, ChevronRight, FileText, Download, Calendar, TrendingUp, Wallet, CheckCircle2, Building2 } from "lucide-react";
 import { createPageUrl } from "@/utils";
 import PaymentForm from "../components/forms/PaymentForm";
 import MonthlyExpenseForm from "../components/forms/MonthlyExpenseForm";
@@ -392,6 +392,22 @@ export default function FinancialPage() {
             </CardContent>
           </Card>
         </div>
+
+        {/* Quick Actions */}
+        <Card className="mb-6">
+          <CardContent className="pt-6">
+            <div className="flex flex-wrap gap-3">
+              <Button
+                variant="outline"
+                onClick={() => window.location.href = '/partner-company-payments'}
+                className="gap-2"
+              >
+                <Building2 className="w-4 h-4" />
+                Pagamentos Empresas Parceiras
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Tabs */}
         <Tabs defaultValue="transactions" className="space-y-6">
