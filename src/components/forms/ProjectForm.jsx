@@ -53,7 +53,6 @@ export default function ProjectForm({ project, clients, professionals, partnerCo
   });
 
   const [isPartnerProject, setIsPartnerProject] = useState(!!project?.partner_company_id);
-  const [selectedClient, setSelectedClient] = useState(project?.client_id || "");
 
   // Buscar pagamentos e projetos para calcular valor recebido de empresa parceira
   const { data: payments = [] } = useQuery({
@@ -169,10 +168,7 @@ export default function ProjectForm({ project, clients, professionals, partnerCo
             <Label htmlFor="client">Cliente *</Label>
             <Select
               value={formData.client_id}
-              onValueChange={(value) => {
-                setFormData({ ...formData, client_id: value });
-                setSelectedClient(value);
-              }}
+              onValueChange={(value) => setFormData({ ...formData, client_id: value })}
               required
             >
               <SelectTrigger>
@@ -181,7 +177,7 @@ export default function ProjectForm({ project, clients, professionals, partnerCo
               <SelectContent>
                 {clients.map((client) => (
                   <SelectItem key={client.id} value={client.id}>
-                    {client.client_code && `#${client.client_code} - `}{client.name}
+                    {client.name}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -189,14 +185,7 @@ export default function ProjectForm({ project, clients, professionals, partnerCo
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="name">
-              Nome do projeto *
-              {selectedClient && clients.find(c => c.id === selectedClient)?.client_code && (
-                <span className="text-slate-500 ml-2 font-normal">
-                  (ID: #{clients.find(c => c.id === selectedClient)?.client_code})
-                </span>
-              )}
-            </Label>
+            <Label htmlFor="name">Nome do projeto *</Label>
             <Input
               id="name"
               value={formData.name}

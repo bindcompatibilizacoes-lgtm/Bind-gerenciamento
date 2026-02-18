@@ -16,7 +16,6 @@ import { ptBR } from "date-fns/locale";
 import UserEditForm from "@/components/forms/UserEditForm";
 import AuditLogViewer from "@/components/audit/AuditLogViewer";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import SortSelect from "@/components/ui/sort-select";
 
 export default function UserManagement() {
   const [currentUser, setCurrentUser] = useState(null);
@@ -30,7 +29,6 @@ export default function UserManagement() {
   const [selectedRole, setSelectedRole] = useState("user");
   const [editingUser, setEditingUser] = useState(null);
   const [activeTab, setActiveTab] = useState("users");
-  const [sortOrder, setSortOrder] = useState("full_name");
   
   const queryClient = useQueryClient();
 
@@ -39,10 +37,10 @@ export default function UserManagement() {
   }, []);
 
   const { data: users = [], isLoading, refetch } = useQuery({
-    queryKey: ['users', sortOrder],
+    queryKey: ['users'],
     queryFn: async () => {
       try {
-        return await base44.entities.User.list(sortOrder);
+        return await base44.entities.User.list('-created_date');
       } catch (error) {
         console.error('Error loading users:', error);
         return [];
@@ -238,22 +236,8 @@ export default function UserManagement() {
           </Card>
         )}
 
-        {/* Sort */}
-        <div className="mb-6 flex justify-end">
-          <SortSelect
-            value={sortOrder}
-            onValueChange={setSortOrder}
-            options={[
-              { value: "full_name", label: "Nome (A → Z)" },
-              { value: "-full_name", label: "Nome (Z → A)" },
-              { value: "-created_date", label: "Mais recentes" },
-              { value: "created_date", label: "Mais antigos" }
-            ]}
-          />
-        </div>
-
         {/* Info Card */}
-        <Card className="mb-6 bg-blue-50 border-blue-200">
+         <Card className="mb-6 bg-blue-50 border-blue-200">
            <CardContent className="pt-6">
              <div className="flex gap-3">
                <Mail className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
