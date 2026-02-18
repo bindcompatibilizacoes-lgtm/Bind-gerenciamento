@@ -410,64 +410,90 @@ export default function PartnerCompanies() {
                       Nenhum pagamento registrado
                     </div>
                   ) : (
-                    <div className="border rounded-lg overflow-hidden">
-                      <Table>
-                        <TableHeader>
-                          <TableRow className="bg-slate-50">
-                            <TableHead>Data</TableHead>
-                            <TableHead className="text-right">Valor</TableHead>
-                            <TableHead>Método</TableHead>
-                            <TableHead>Observações</TableHead>
-                            <TableHead className="text-center">Ações</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {getCompanyPaymentHistory(viewingPayments.id)
-                            .sort((a, b) => new Date(b.payment_date) - new Date(a.payment_date))
-                            .map((payment) => (
-                              <TableRow key={payment.id} className="hover:bg-slate-50">
-                                <TableCell>
-                                  {new Date(payment.payment_date).toLocaleDateString('pt-BR')}
-                                </TableCell>
-                                <TableCell className="text-right font-medium text-green-600">
-                                  {formatCurrency(payment.amount)}
-                                </TableCell>
-                                <TableCell className="text-sm text-slate-600">
-                                  {payment.payment_method === 'transfer' ? 'Transferência' :
-                                   payment.payment_method === 'pix' ? 'PIX' :
-                                   payment.payment_method === 'cash' ? 'Dinheiro' :
-                                   payment.payment_method === 'check' ? 'Cheque' :
-                                   payment.payment_method === 'card' ? 'Cartão' :
-                                   payment.payment_method === 'boleto' ? 'Boleto' :
-                                   payment.payment_method || '—'}
-                                </TableCell>
-                                <TableCell className="text-sm text-slate-600">
-                                  {payment.notes || "—"}
-                                </TableCell>
-                                <TableCell>
-                                  <div className="flex justify-center gap-1">
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      className="h-8 w-8"
-                                      onClick={() => setEditingPayment(payment)}
-                                    >
-                                      <Pencil className="w-4 h-4" />
-                                    </Button>
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
-                                      onClick={() => setDeletingPayment(payment)}
-                                    >
-                                      <Trash2 className="w-4 h-4" />
-                                    </Button>
-                                  </div>
-                                </TableCell>
-                              </TableRow>
-                            ))}
-                        </TableBody>
-                      </Table>
+                    <div className="space-y-4">
+                      <div className="border rounded-lg overflow-hidden">
+                        <Table>
+                          <TableHeader>
+                            <TableRow className="bg-slate-50">
+                              <TableHead>Data</TableHead>
+                              <TableHead className="text-right">Valor Total</TableHead>
+                              <TableHead>Método</TableHead>
+                              <TableHead>Observações</TableHead>
+                              <TableHead className="text-center">Ações</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {getCompanyPaymentHistory(viewingPayments.id)
+                              .sort((a, b) => new Date(b.payment_date) - new Date(a.payment_date))
+                              .map((payment) => (
+                                <TableRow key={payment.id} className="hover:bg-slate-50">
+                                  <TableCell>
+                                    {new Date(payment.payment_date).toLocaleDateString('pt-BR')}
+                                  </TableCell>
+                                  <TableCell className="text-right font-medium text-green-600">
+                                    {formatCurrency(payment.amount)}
+                                  </TableCell>
+                                  <TableCell className="text-sm text-slate-600">
+                                    {payment.payment_method === 'transfer' ? 'Transferência' :
+                                     payment.payment_method === 'pix' ? 'PIX' :
+                                     payment.payment_method === 'cash' ? 'Dinheiro' :
+                                     payment.payment_method === 'check' ? 'Cheque' :
+                                     payment.payment_method === 'card' ? 'Cartão' :
+                                     payment.payment_method === 'boleto' ? 'Boleto' :
+                                     payment.payment_method || '—'}
+                                  </TableCell>
+                                  <TableCell className="text-sm text-slate-600">
+                                    {payment.notes || "—"}
+                                  </TableCell>
+                                  <TableCell>
+                                    <div className="flex justify-center gap-1">
+                                      <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-8 w-8"
+                                        onClick={() => setEditingPayment(payment)}
+                                      >
+                                        <Pencil className="w-4 h-4" />
+                                      </Button>
+                                      <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+                                        onClick={() => setDeletingPayment(payment)}
+                                      >
+                                        <Trash2 className="w-4 h-4" />
+                                      </Button>
+                                    </div>
+                                  </TableCell>
+                                </TableRow>
+                              ))}
+                          </TableBody>
+                        </Table>
+                      </div>
+
+                      {/* Distribuição entre projetos */}
+                      <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
+                        <h4 className="font-semibold text-blue-900 mb-3">Distribuição por Projeto</h4>
+                        <div className="space-y-2">
+                          {getCompanyPaymentHistory(viewingPayments.id).length > 0 && 
+                           getCompanyLinkedProjects(viewingPayments.id).length > 0 ? (
+                            (() => {
+                              const linkedProjects = getCompanyLinkedProjects(viewingPayments.id);
+                              const totalPaid = getCompanyPaymentHistory(viewingPayments.id).reduce((sum, p) => sum + (p.amount || 0), 0);
+                              const amountPerProject = totalPaid / linkedProjects.length;
+
+                              return linkedProjects.map((project) => (
+                                <div key={project.id} className="flex justify-between items-center p-2 bg-white rounded border border-blue-100">
+                                  <span className="text-sm text-slate-700">{project.name}</span>
+                                  <span className="font-medium text-blue-600">{formatCurrency(amountPerProject)}</span>
+                                </div>
+                              ));
+                            })()
+                          ) : (
+                            <div className="text-sm text-blue-700">Nenhum projeto vinculado para distribuição</div>
+                          )}
+                        </div>
+                      </div>
                     </div>
                   )}
               </div>
