@@ -436,15 +436,22 @@ export default function FinancialPage() {
                    let totalReceived = projectReceivedPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
                    
                    // Adicionar divisão de pagamentos de empresas parceiras
-                   if (project.partner_company_id) {
-                     const linkedProjects = projects.filter(p => p.partner_company_id === project.partner_company_id);
-                     const partnerPayments = partnerCompanyPayments.filter(p => p.partner_company_id === project.partner_company_id);
-                     const totalPartnerPaid = partnerPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
-                     
-                     if (linkedProjects.length > 0) {
-                       totalReceived += totalPartnerPaid / linkedProjects.length;
-                     }
-                   }
+                    if (project.partner_company_id) {
+                      const linkedProjects = projects.filter(p => p.partner_company_id === project.partner_company_id);
+                      // Somar pagamentos de PartnerCompanyPayment e Payment direto
+                      const partnerPaymentsTable = partnerCompanyPayments.filter(p => p.partner_company_id === project.partner_company_id);
+                      const partnerPaymentsFromPayment = payments.filter(p => 
+                        p.type === "received_from_client" && 
+                        p.partner_company_id === project.partner_company_id
+                      );
+                      const totalPartnerPaid = 
+                        partnerPaymentsTable.reduce((sum, p) => sum + (p.amount || 0), 0) +
+                        partnerPaymentsFromPayment.reduce((sum, p) => sum + (p.amount || 0), 0);
+
+                      if (linkedProjects.length > 0) {
+                        totalReceived += totalPartnerPaid / linkedProjects.length;
+                      }
+                    }
                    
                    const totalPaid = projectPaidPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
                    const projectValue = project.project_value || 0;
