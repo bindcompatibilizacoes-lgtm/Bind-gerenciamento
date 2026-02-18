@@ -4,9 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Eye } from 'lucide-react';
-import { createPageUrl } from '@/utils';
-import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -21,6 +19,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
+import DisciplineKanbanCard from '@/components/projects/DisciplineKanbanCard';
 
 const statusLabels = {
   in_progress: 'Andamento',
@@ -31,19 +30,11 @@ const statusLabels = {
 };
 
 const statusColors = {
-  in_progress: 'bg-blue-500',
-  completed: 'bg-green-500',
-  review: 'bg-yellow-500',
-  awaiting_interiors: 'bg-purple-500',
-  compatibility: 'bg-orange-500'
-};
-
-const statusBadgeColors = {
-  in_progress: 'bg-blue-100 text-blue-800',
-  completed: 'bg-green-100 text-green-800',
-  review: 'bg-yellow-100 text-yellow-800',
-  awaiting_interiors: 'bg-purple-100 text-purple-800',
-  compatibility: 'bg-orange-100 text-orange-800'
+  in_progress: 'bg-blue-100 border-blue-300',
+  completed: 'bg-green-100 border-green-300',
+  review: 'bg-yellow-100 border-yellow-300',
+  awaiting_interiors: 'bg-purple-100 border-purple-300',
+  compatibility: 'bg-orange-100 border-orange-300'
 };
 
 export default function ProjectWorkflow() {
@@ -78,8 +69,8 @@ export default function ProjectWorkflow() {
     }
   };
 
-  const getClientCode = (clientId) => {
-    return clients.find(c => c.id === clientId)?.client_code || '';
+  const getClientName = (clientId) => {
+    return clients.find(c => c.id === clientId)?.name || '-';
   };
 
   const projectsByStatus = {
@@ -91,76 +82,69 @@ export default function ProjectWorkflow() {
   };
 
   return (
-    <div className="h-full flex flex-col">
-      <div className="mb-6">
+    <div className="space-y-6">
+      <div>
         <h1 className="text-2xl font-bold text-slate-900">Fluxo de Projetos</h1>
         <p className="text-slate-500 mt-1">Visualize e gerencie o status de todos os projetos</p>
       </div>
 
-      <div className="flex-1 overflow-x-auto">
-        <div className="flex gap-4 h-full min-w-max pb-4">
-          {Object.entries(projectsByStatus).map(([status, statusProjects]) => (
-            <div key={status} className="flex-shrink-0 w-80">
-              <div className="bg-slate-100 rounded-lg p-3 mb-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-semibold text-slate-900 flex items-center gap-2">
-                    <div className={`w-3 h-3 rounded-full ${statusColors[status]}`}></div>
-                    {statusLabels[status]}
-                  </h3>
-                  <Badge variant="secondary" className="text-xs">
-                    {statusProjects.length}
-                  </Badge>
-                </div>
-              </div>
-
-              <div className="space-y-3 max-h-[calc(100vh-250px)] overflow-y-auto pr-2">
-                {statusProjects.length === 0 ? (
-                  <p className="text-sm text-slate-400 text-center py-8">Nenhum projeto</p>
-                ) : (
-                  statusProjects.map(project => {
-                    const clientCode = getClientCode(project.client_id);
-                    return (
-                      <Link 
-                        key={project.id}
-                        to={createPageUrl('ProjectDetails') + `?id=${project.id}`}
-                      >
-                        <Card className="p-3 hover:shadow-md transition-all cursor-pointer group">
-                          <div className="flex items-start justify-between mb-2">
-                            <h4 className="font-medium text-slate-900 text-sm group-hover:text-blue-600 transition-colors">
-                              {clientCode && <span className="text-slate-500 font-mono mr-1">#{clientCode}</span>}
-                              {project.name}
-                            </h4>
-                            <Button 
-                              variant="ghost" 
-                              size="sm"
-                              className="h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                setEditingProject(project);
-                                setSelectedStatus(project.status);
-                              }}
-                            >
-                              <Eye className="w-3 h-3" />
-                            </Button>
-                          </div>
-                          {project.discipline_professionals?.length > 0 && (
-                            <div className="flex flex-wrap gap-1">
-                              {project.discipline_professionals.map((dp, idx) => (
-                                <span key={idx} className="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-600">
-                                  {dp.discipline}
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                        </Card>
-                      </Link>
-                    );
-                  })
-                )}
-              </div>
+      <div className="space-y-6">
+        {Object.entries(projectsByStatus).map(([status, statusProjects]) => (
+          <Card key={status} className="p-6">
+            <div className="mb-4 flex items-center gap-3">
+              <h3 className="text-lg font-semibold text-slate-900">
+                {statusLabels[status]}
+              </h3>
+              <Badge className={statusColors[status]}>
+                {statusProjects.length} {statusProjects.length === 1 ? 'projeto' : 'projetos'}
+              </Badge>
             </div>
-          ))}
-        </div>
+
+            {statusProjects.length === 0 ? (
+              <p className="text-slate-500 text-sm">Nenhum projeto neste status</p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {statusProjects.map(project => (
+                  <Card key={project.id} className="p-4 hover:shadow-md transition-shadow">
+                    <div className="flex justify-between items-start mb-3">
+                      <div className="flex-1">
+                        <h4 className="font-semibold text-slate-900 mb-1">{project.name}</h4>
+                        <p className="text-sm text-slate-600">{getClientName(project.client_id)}</p>
+                      </div>
+                      <div className="flex gap-2">
+                        <Link to={createPageUrl('ProjectDetails') + `?id=${project.id}`}>
+                          <Button variant="ghost" size="sm">
+                            <Eye className="w-4 h-4" />
+                          </Button>
+                        </Link>
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          onClick={() => {
+                            setEditingProject(project);
+                            setSelectedStatus(project.status);
+                          }}
+                        >
+                          <Edit className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </div>
+
+                    {project.discipline_professionals?.length > 0 && (
+                      <div className="flex flex-wrap gap-2">
+                        {project.discipline_professionals.map((dp, idx) => (
+                          <Badge key={idx} variant="outline" className="text-xs">
+                            {dp.discipline}
+                          </Badge>
+                        ))}
+                      </div>
+                    )}
+                  </Card>
+                ))}
+              </div>
+            )}
+          </Card>
+        ))}
       </div>
 
       <Dialog open={!!editingProject} onOpenChange={() => setEditingProject(null)}>
