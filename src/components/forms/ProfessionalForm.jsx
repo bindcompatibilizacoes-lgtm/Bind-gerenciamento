@@ -13,7 +13,8 @@ const specialties = [
   { value: "hydrosanitary", label: "Hidrossanitário" },
   { value: "electrical", label: "Elétrico" },
   { value: "survey", label: "Sondagem" },
-  { value: "topography", label: "Topografia" }
+  { value: "topography", label: "Topografia" },
+  { value: "compatibility", label: "Compatibilização" }
 ];
 
 export default function ProfessionalForm({ professional, onSubmit, onCancel, isLoading }) {
