@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button';
 import { Edit, Eye } from 'lucide-react';
 import { createPageUrl } from '@/utils';
 import { Link } from 'react-router-dom';
-import SortSelect from '@/components/ui/sort-select';
 import {
   Dialog,
   DialogContent,
@@ -22,6 +21,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
+import SortSelect from '@/components/ui/sort-select';
 
 const statusLabels = {
   in_progress: 'Andamento',
@@ -42,17 +42,35 @@ const statusColors = {
 export default function ProjectWorkflow() {
   const [editingProject, setEditingProject] = useState(null);
   const [selectedStatus, setSelectedStatus] = useState('');
+  const [sortBy, setSortBy] = useState("-client_code");
   const queryClient = useQueryClient();
 
-  const { data: projects = [] } = useQuery({
-    queryKey: ['projects'],
-    queryFn: () => base44.entities.Project.list('-created_date'),
-  });
-
-  const { data: clients = [] } = useQuery({
+  const { data: allClients = [] } = useQuery({
     queryKey: ['clients'],
     queryFn: () => base44.entities.Client.list(),
   });
+
+  const { data: allProjects = [] } = useQuery({
+    queryKey: ['projects'],
+    queryFn: () => base44.entities.Project.list(),
+  });
+
+  // Ordenar projetos
+  const projects = React.useMemo(() => {
+    const sorted = [...allProjects];
+    if (sortBy === "-client_code" || sortBy === "client_code") {
+      sorted.sort((a, b) => {
+        const clientA = allClients.find(c => c.id === a.client_id)?.client_code || "";
+        const clientB = allClients.find(c => c.id === b.client_id)?.client_code || "";
+        return sortBy === "-client_code" ? clientB.localeCompare(clientA) : clientA.localeCompare(clientB);
+      });
+    } else if (sortBy === "name" || sortBy === "-name") {
+      sorted.sort((a, b) => sortBy === "-name" ? b.name.localeCompare(a.name) : a.name.localeCompare(b.name));
+    }
+    return sorted;
+  }, [allProjects, allClients, sortBy]);
+
+  const clients = allClients;
 
   const updateProjectMutation = useMutation({
     mutationFn: ({ id, data }) => base44.entities.Project.update(id, data),
@@ -73,6 +91,10 @@ export default function ProjectWorkflow() {
 
   const getClientName = (clientId) => {
     return clients.find(c => c.id === clientId)?.name || '-';
+  };
+
+  const getClientCode = (clientId) => {
+    return clients.find(c => c.id === clientId)?.client_code || '';
   };
 
   const projectsByStatus = {
@@ -118,13 +140,18 @@ export default function ProjectWorkflow() {
               <p className="text-slate-500 text-sm">Nenhum projeto neste status</p>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {statusProjects.map(project => (
-                  <Card key={project.id} className="p-4 hover:shadow-md transition-shadow">
-                    <div className="flex justify-between items-start mb-3">
-                      <div className="flex-1">
-                        <h4 className="font-semibold text-slate-900 mb-1">{project.name}</h4>
-                        <p className="text-sm text-slate-600">{getClientName(project.client_id)}</p>
-                      </div>
+                {statusProjects.map(project => {
+                  const clientCode = getClientCode(project.client_id);
+                  return (
+                    <Card key={project.id} className="p-4 hover:shadow-md transition-shadow">
+                      <div className="flex justify-between items-start mb-3">
+                        <div className="flex-1">
+                          <h4 className="font-semibold text-slate-900 mb-1">
+                            {clientCode && <span className="text-slate-600 mr-2">#{clientCode}</span>}
+                            {project.name}
+                          </h4>
+                          <p className="text-sm text-slate-600">{getClientName(project.client_id)}</p>
+                        </div>
                       <div className="flex gap-2">
                         <Link to={createPageUrl('ProjectDetails') + `?id=${project.id}`}>
                           <Button variant="ghost" size="sm">
@@ -153,8 +180,9 @@ export default function ProjectWorkflow() {
                         ))}
                       </div>
                     )}
-                  </Card>
-                ))}
+                    </Card>
+                  );
+                })}
               </div>
             )}
           </Card>
