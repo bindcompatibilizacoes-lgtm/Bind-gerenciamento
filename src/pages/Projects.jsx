@@ -27,7 +27,7 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
 const disciplineLabels = {
-  architecture: "Arquitetura",
+  architectural: "Arquitetura",
   structural: "Estrutural",
   hydrosanitary: "Hidrossanitário",
   electrical: "Elétrico",
