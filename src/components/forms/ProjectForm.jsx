@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,7 +11,7 @@ import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 
 const disciplineLabels = {
-  architectural: "Arquitetônico",
+  architectural: "Arquitetura",
   architectural_survey: "Levantamento arquitetônico",
   structural: "Estrutural",
   electrical: "Elétrico",
