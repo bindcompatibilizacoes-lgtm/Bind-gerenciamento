@@ -554,7 +554,7 @@ export default function FinancialPage() {
                   <p className="text-slate-500 text-sm italic">Nenhum recebimento registrado</p>
                 ) : (
                   payments
-                   .filter(p => p.type === "received_from_client")
+                   .filter(p => p.type === "received_from_client" && !p.partner_company_id)
                    .map(payment => {
                      const partnerCompany = getPartnerCompanyName(payment.partner_company_id);
 
