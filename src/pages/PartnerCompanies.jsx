@@ -89,6 +89,22 @@ export default function PartnerCompanies() {
     }
   });
 
+  const updatePaymentMutation = useMutation({
+    mutationFn: ({ id, data }) => base44.entities.PartnerCompanyPayment.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['partnerCompanyPayments'] });
+      setEditingPayment(null);
+    }
+  });
+
+  const deletePaymentMutation = useMutation({
+    mutationFn: (id) => base44.entities.PartnerCompanyPayment.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['partnerCompanyPayments'] });
+      setDeletingPayment(null);
+    }
+  });
+
   const filteredCompanies = companies.filter(company =>
     company.name?.toLowerCase().includes(search.toLowerCase()) ||
     company.cnpj?.toLowerCase().includes(search.toLowerCase())
