@@ -108,65 +108,44 @@ export default function ProjectWorkflow() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Fluxo de Projetos</h1>
-        <p className="text-slate-500 mt-1">Visualize e gerencie o status de todos os projetos</p>
+        <p className="text-slate-500 mt-1">Kanban de disciplinas por status. Cada disciplina do projeto é um cartão independente</p>
       </div>
 
-      <div className="space-y-6">
-        {Object.entries(projectsByStatus).map(([status, statusProjects]) => (
-          <Card key={status} className="p-6">
-            <div className="mb-4 flex items-center gap-3">
-              <h3 className="text-lg font-semibold text-slate-900">
-                {statusLabels[status]}
-              </h3>
-              <Badge className={statusColors[status]}>
-                {statusProjects.length} {statusProjects.length === 1 ? 'projeto' : 'projetos'}
+      {/* Kanban Board */}
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 pb-6">
+        {statusOrder.map(status => (
+          <div key={status} className={`${statusColors[status]} rounded-lg p-4 border-2 min-h-[600px] flex flex-col`}>
+            {/* Column Header */}
+            <div className="mb-4 pb-4 border-b-2 border-current border-opacity-20">
+              <h3 className="font-bold text-slate-900 text-sm mb-2">{statusLabels[status]}</h3>
+              <Badge className={`${statusColors[status]} text-xs font-semibold`}>
+                {allDisciplines[status].length} {allDisciplines[status].length === 1 ? 'disciplina' : 'disciplinas'}
               </Badge>
             </div>
 
-            {statusProjects.length === 0 ? (
-              <p className="text-slate-500 text-sm">Nenhum projeto neste status</p>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {statusProjects.map(project => (
-                  <Card key={project.id} className="p-4 hover:shadow-md transition-shadow">
-                    <div className="flex justify-between items-start mb-3">
-                      <div className="flex-1">
-                        <h4 className="font-semibold text-slate-900 mb-1">{project.name}</h4>
-                        <p className="text-sm text-slate-600">{getClientName(project.client_id)}</p>
-                      </div>
-                      <div className="flex gap-2">
-                        <Link to={createPageUrl('ProjectDetails') + `?id=${project.id}`}>
-                          <Button variant="ghost" size="sm">
-                            <Eye className="w-4 h-4" />
-                          </Button>
-                        </Link>
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
-                          onClick={() => {
-                            setEditingProject(project);
-                            setSelectedStatus(project.status);
-                          }}
-                        >
-                          <Edit className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    </div>
-
-                    {project.discipline_professionals?.length > 0 && (
-                      <div className="flex flex-wrap gap-2">
-                        {project.discipline_professionals.map((dp, idx) => (
-                          <Badge key={idx} variant="outline" className="text-xs">
-                            {dp.discipline}
-                          </Badge>
-                        ))}
-                      </div>
-                    )}
-                  </Card>
-                ))}
-              </div>
-            )}
-          </Card>
+            {/* Cards Container */}
+            <div className="space-y-3 flex-1 overflow-y-auto">
+              {allDisciplines[status].length === 0 ? (
+                <div className="text-center py-8 text-slate-500 text-sm italic">
+                  Nenhuma disciplina neste status
+                </div>
+              ) : (
+                allDisciplines[status].map((item, idx) => (
+                  <DisciplineKanbanCard
+                    key={`${item.project.id}-${item.discipline}`}
+                    project={item.project}
+                    discipline={item.discipline}
+                    clientName={getClientName(item.project.client_id)}
+                    onEditDiscipline={(project, discipline) => {
+                      setEditingDiscipline({ project, discipline });
+                      const currentDp = project.discipline_professionals.find(dp => dp.discipline === discipline);
+                      setSelectedStatus(currentDp?.status || '');
+                    }}
+                  />
+                ))
+              )}
+            </div>
+          </div>
         ))}
       </div>
 
