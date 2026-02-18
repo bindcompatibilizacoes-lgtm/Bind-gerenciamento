@@ -365,25 +365,25 @@ export default function PartnerCompanies() {
           {viewingPayments && (
             <div className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <Card className="p-4 bg-blue-50 border-blue-200">
-                  <div className="text-sm text-blue-600 mb-1">Total Recebido</div>
-                  <div className="text-2xl font-semibold text-blue-900">
-                    {formatCurrency(getCompanyLinkedProjects(viewingPayments.id).reduce((sum, p) => sum + (p.received_from_client || 0), 0))}
-                  </div>
-                </Card>
-                <Card className="p-4 bg-green-50 border-green-200">
-                  <div className="text-sm text-green-600 mb-1">Já Pago</div>
-                  <div className="text-2xl font-semibold text-green-900">
-                    {formatCurrency(getCompanyPaymentHistory(viewingPayments.id).reduce((sum, p) => sum + (p.amount || 0), 0))}
-                  </div>
-                </Card>
-                <Card className="p-4 bg-orange-50 border-orange-200">
-                  <div className="text-sm text-orange-600 mb-1">A Pagar</div>
-                  <div className="text-2xl font-semibold text-orange-900">
-                    {formatCurrency(getCompanyAmountOwed(viewingPayments.id))}
-                  </div>
-                </Card>
-              </div>
+                 <Card className="p-4 bg-blue-50 border-blue-200">
+                   <div className="text-sm text-blue-600 mb-1">Recebimentos da Empresa</div>
+                   <div className="text-2xl font-semibold text-blue-900">
+                     {formatCurrency(getCompanyPaymentHistory(viewingPayments.id).reduce((sum, p) => sum + (p.amount || 0), 0))}
+                   </div>
+                 </Card>
+                 <Card className="p-4 bg-orange-50 border-orange-200">
+                   <div className="text-sm text-orange-600 mb-1">A Pagar (Total)</div>
+                   <div className="text-2xl font-semibold text-orange-900">
+                     {formatCurrency(getCompanyLinkedProjects(viewingPayments.id).reduce((sum, p) => sum + (p.received_from_client || 0), 0))}
+                   </div>
+                 </Card>
+                 <Card className="p-4 bg-red-50 border-red-200">
+                   <div className="text-sm text-red-600 mb-1">Restante</div>
+                   <div className="text-2xl font-semibold text-red-900">
+                     {formatCurrency(getCompanyAmountOwed(viewingPayments.id))}
+                   </div>
+                 </Card>
+               </div>
 
 
 
