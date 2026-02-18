@@ -197,9 +197,10 @@ export default function PartnerCompanies() {
                   <TableHead className="font-semibold">Email</TableHead>
                   <TableHead className="font-semibold">Telefone</TableHead>
                   <TableHead className="font-semibold text-right">Valor Mensal</TableHead>
-                  <TableHead className="font-semibold text-right">Total Pago</TableHead>
-                  <TableHead className="font-semibold text-right">A Pagar (Anual)</TableHead>
-                  <TableHead className="font-semibold text-center">Ações</TableHead>
+                   <TableHead className="font-semibold text-right">Projetos</TableHead>
+                   <TableHead className="font-semibold text-right">A Pagar</TableHead>
+                   <TableHead className="font-semibold text-right">Já Pago</TableHead>
+                   <TableHead className="font-semibold text-center">Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -211,59 +212,63 @@ export default function PartnerCompanies() {
                   </TableRow>
                 ) : (
                   filteredCompanies.map((company) => {
-                    const totalPaid = getTotalPaid(company.id);
-                    const expectedAnnual = getExpectedAnnualPayment(company);
-                    const remaining = expectedAnnual - totalPaid;
-                    
-                    return (
-                      <TableRow key={company.id} className="hover:bg-slate-50">
-                        <TableCell className="font-medium">{company.name}</TableCell>
-                        <TableCell className="text-sm text-slate-600">{company.cnpj || "—"}</TableCell>
-                        <TableCell className="text-sm text-slate-600">{company.contact_person || "—"}</TableCell>
-                        <TableCell className="text-sm text-slate-600">{company.email || "—"}</TableCell>
-                        <TableCell className="text-sm text-slate-600">{company.phone || "—"}</TableCell>
-                        <TableCell className="text-right font-medium text-green-600">
-                          {formatCurrency(company.monthly_payment)}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Button
-                            variant="ghost"
-                            className="h-auto p-0 hover:underline font-medium text-blue-600"
-                            onClick={() => setViewingPayments(company)}
-                          >
-                            {formatCurrency(totalPaid)}
-                          </Button>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {remaining > 0 ? (
-                            <span className="font-medium text-orange-600">{formatCurrency(remaining)}</span>
-                          ) : (
-                            <Badge className="bg-green-100 text-green-700 border-0">Em dia</Badge>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center justify-center gap-1">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8"
-                              onClick={() => setEditingCompany(company)}
-                            >
-                              <Pencil className="w-4 h-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
-                              onClick={() => setDeletingCompany(company)}
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })
+                     const linkedProjects = getCompanyLinkedProjects(company.id);
+                     const amountOwed = getCompanyAmountOwed(company.id);
+                     const paymentHistory = getCompanyPaymentHistory(company.id);
+                     const totalPaidToCompany = paymentHistory.reduce((sum, p) => sum + (p.amount || 0), 0);
+
+                     return (
+                       <TableRow key={company.id} className="hover:bg-slate-50">
+                         <TableCell className="font-medium">{company.name}</TableCell>
+                         <TableCell className="text-sm text-slate-600">{company.cnpj || "—"}</TableCell>
+                         <TableCell className="text-sm text-slate-600">{company.contact_person || "—"}</TableCell>
+                         <TableCell className="text-sm text-slate-600">{company.email || "—"}</TableCell>
+                         <TableCell className="text-sm text-slate-600">{company.phone || "—"}</TableCell>
+                         <TableCell className="text-right font-medium text-green-600">
+                           {formatCurrency(company.monthly_payment)}
+                         </TableCell>
+                         <TableCell className="text-right font-medium">
+                           {linkedProjects.length} {linkedProjects.length === 1 ? 'projeto' : 'projetos'}
+                         </TableCell>
+                         <TableCell className="text-right">
+                           {amountOwed > 0 ? (
+                             <span className="font-medium text-orange-600">{formatCurrency(amountOwed)}</span>
+                           ) : (
+                             <Badge className="bg-green-100 text-green-700 border-0">Em dia</Badge>
+                           )}
+                         </TableCell>
+                         <TableCell className="text-right">
+                           <Button
+                             variant="ghost"
+                             className="h-auto p-0 hover:underline font-medium text-blue-600"
+                             onClick={() => setViewingPayments(company)}
+                           >
+                             {formatCurrency(totalPaidToCompany)}
+                           </Button>
+                         </TableCell>
+                         <TableCell>
+                           <div className="flex items-center justify-center gap-1">
+                             <Button
+                               variant="ghost"
+                               size="icon"
+                               className="h-8 w-8"
+                               onClick={() => setEditingCompany(company)}
+                             >
+                               <Pencil className="w-4 h-4" />
+                             </Button>
+                             <Button
+                               variant="ghost"
+                               size="icon"
+                               className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+                               onClick={() => setDeletingCompany(company)}
+                             >
+                               <Trash2 className="w-4 h-4" />
+                             </Button>
+                           </div>
+                         </TableCell>
+                       </TableRow>
+                     );
+                   })
                 )}
               </TableBody>
             </Table>
