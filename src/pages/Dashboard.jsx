@@ -34,12 +34,12 @@ export default function Dashboard() {
 
   const { data: clients = [] } = useQuery({
     queryKey: ['clients'],
-    queryFn: () => base44.entities.Client.list()
+    queryFn: () => base44.entities.Client.list('client_code')
   });
 
   const { data: projects = [] } = useQuery({
     queryKey: ['projects'],
-    queryFn: () => base44.entities.Project.list('-created_date')
+    queryFn: () => base44.entities.Project.list('client_code')
   });
 
   const { data: professionals = [] } = useQuery({
@@ -137,6 +137,11 @@ export default function Dashboard() {
   const getClientName = (clientId) => {
     const client = clients.find((c) => c.id === clientId);
     return client?.name || "—";
+  };
+
+  const getClientCode = (clientId) => {
+    const client = clients.find((c) => c.id === clientId);
+    return client?.client_code || "";
   };
 
   const getProfessionalName = (professionalId) => {
@@ -268,22 +273,28 @@ export default function Dashboard() {
                 </div>
                 {statusProjects.length > 0 ? (
                   <div className="space-y-3 max-h-64 overflow-y-auto">
-                    {statusProjects.map(project => (
-                      <div key={project.id} className="bg-slate-50 rounded p-2">
-                        <p className="font-medium text-slate-900 text-sm mb-1">{project.name}</p>
-                        <div className="space-y-1 ml-2">
-                          {project.disciplines.map((dp, idx) => (
-                            <Link 
-                              key={idx}
-                              to={`${createPageUrl('ProjectWorkflow')}?project=${project.id}&discipline=${dp.discipline}`}
-                              className="block text-xs text-slate-600 hover:text-slate-900 hover:underline"
-                            >
-                              - {disciplineLabels[dp.discipline] || dp.discipline}
-                            </Link>
-                          ))}
+                    {statusProjects.map(project => {
+                      const clientCode = getClientCode(project.clientId);
+                      return (
+                        <div key={project.id} className="bg-slate-50 rounded p-2">
+                          <p className="font-medium text-slate-900 text-sm mb-1">
+                            {clientCode && <span className="text-slate-600 mr-2">#{clientCode}</span>}
+                            {project.name}
+                          </p>
+                          <div className="space-y-1 ml-2">
+                            {project.disciplines.map((dp, idx) => (
+                              <Link 
+                                key={idx}
+                                to={`${createPageUrl('ProjectWorkflow')}?project=${project.id}&discipline=${dp.discipline}`}
+                                className="block text-xs text-slate-600 hover:text-slate-900 hover:underline"
+                              >
+                                - {disciplineLabels[dp.discipline] || dp.discipline}
+                              </Link>
+                            ))}
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 ) : (
                   <p className="text-sm text-slate-500">Nenhum projeto</p>

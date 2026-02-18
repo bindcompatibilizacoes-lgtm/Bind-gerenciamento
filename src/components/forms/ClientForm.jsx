@@ -7,6 +7,7 @@ import { Loader2 } from "lucide-react";
 
 export default function ClientForm({ client, onSubmit, onCancel, isLoading }) {
   const [formData, setFormData] = useState({
+    client_code: client?.client_code || "",
     name: client?.name || "",
     cpf: client?.cpf || "",
     email: client?.email || "",
@@ -28,6 +29,16 @@ export default function ClientForm({ client, onSubmit, onCancel, isLoading }) {
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="space-y-4">
+        <div className="space-y-2">
+          <Label htmlFor="client_code">Código do cliente (ID do projeto)</Label>
+          <Input
+            id="client_code"
+            value={formData.client_code}
+            onChange={(e) => setFormData({ ...formData, client_code: e.target.value })}
+            placeholder="Ex: 001, 002, etc."
+          />
+        </div>
+
         <div className="space-y-2">
           <Label htmlFor="name">Nome completo *</Label>
           <Input
