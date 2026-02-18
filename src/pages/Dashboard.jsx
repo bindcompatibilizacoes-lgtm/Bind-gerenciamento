@@ -125,14 +125,12 @@ export default function Dashboard() {
     });
 
     Object.keys(disciplinesByStatusForProject).forEach(status => {
-      if (projectsByStatus[status]) {
-        projectsByStatus[status].push({
-          id: project.id,
-          name: project.name,
-          clientId: project.client_id,
-          disciplines: disciplinesByStatusForProject[status],
-        });
-      }
+      projectsByStatus[status].push({
+        id: project.id,
+        name: project.name,
+        clientId: project.client_id,
+        disciplines: disciplinesByStatusForProject[status],
+      });
     });
   });
 

@@ -7,7 +7,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Plus, Search, Pencil, Trash2 } from "lucide-react";
 import ClientForm from "@/components/forms/ClientForm";
-import SortSelector from "@/components/ui/sort-selector";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,12 +23,11 @@ export default function Clients() {
   const [editingClient, setEditingClient] = useState(null);
   const [deletingClient, setDeletingClient] = useState(null);
   const [search, setSearch] = useState("");
-  const [sortBy, setSortBy] = useState("code_desc");
   const queryClient = useQueryClient();
 
   const { data: clients = [] } = useQuery({
     queryKey: ['clients'],
-    queryFn: () => base44.entities.Client.list()
+    queryFn: () => base44.entities.Client.list('-created_date')
   });
 
   const createMutation = useMutation({
@@ -62,34 +60,6 @@ export default function Clients() {
   client.cpf?.toLowerCase().includes(search.toLowerCase())
   );
 
-  const sortedClients = [...filteredClients].sort((a, b) => {
-    switch (sortBy) {
-      case "code_asc":
-        return (a.client_code || "").localeCompare(b.client_code || "");
-      case "code_desc":
-        return (b.client_code || "").localeCompare(a.client_code || "");
-      case "name_asc":
-        return (a.name || "").localeCompare(b.name || "");
-      case "name_desc":
-        return (b.name || "").localeCompare(a.name || "");
-      case "date_asc":
-        return new Date(a.created_date) - new Date(b.created_date);
-      case "date_desc":
-        return new Date(b.created_date) - new Date(a.created_date);
-      default:
-        return 0;
-    }
-  });
-
-  const sortOptions = [
-    { value: "code_asc", label: "Código (Crescente)" },
-    { value: "code_desc", label: "Código (Decrescente)" },
-    { value: "name_asc", label: "Nome (A-Z)" },
-    { value: "name_desc", label: "Nome (Z-A)" },
-    { value: "date_asc", label: "Mais antigos" },
-    { value: "date_desc", label: "Mais recentes" }
-  ];
-
   return (
     <div className="min-h-screen bg-slate-50">
       <div className="bg-zinc-100 mx-auto px-4 py-8 max-w-[1400px] sm:px-6 lg:px-8">
@@ -105,18 +75,15 @@ export default function Clients() {
           </Button>
         </div>
 
-        {/* Search and Sort */}
-        <div className="flex gap-3 mb-6">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-            <Input
-              placeholder="Buscar clientes..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-10 bg-white"
-            />
-          </div>
-          <SortSelector value={sortBy} onChange={setSortBy} options={sortOptions} />
+        {/* Search */}
+        <div className="relative mb-6">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+          <Input
+            placeholder="Buscar clientes..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-10 bg-white" />
+
         </div>
 
         {/* Table */}
@@ -125,7 +92,6 @@ export default function Clients() {
             <Table>
               <TableHeader>
                 <TableRow className="bg-slate-50">
-                  <TableHead className="font-semibold">Código</TableHead>
                   <TableHead className="font-semibold">Nome</TableHead>
                   <TableHead className="font-semibold">CPF</TableHead>
                   <TableHead className="font-semibold">Email</TableHead>
@@ -135,16 +101,15 @@ export default function Clients() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {sortedClients.length === 0 ?
+                {filteredClients.length === 0 ?
                 <TableRow>
-                    <TableCell colSpan={7} className="text-center py-8 text-slate-500">
+                    <TableCell colSpan={6} className="text-center py-8 text-slate-500">
                       Nenhum cliente encontrado
                     </TableCell>
                   </TableRow> :
 
-                sortedClients.map((client) =>
+                filteredClients.map((client) =>
                 <TableRow key={client.id} className="hover:bg-slate-50">
-                      <TableCell className="font-semibold text-slate-700">{client.client_code ? `#${client.client_code}` : "—"}</TableCell>
                       <TableCell className="bg-zinc-200 p-2 font-medium align-middle [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]">{client.name}</TableCell>
                       <TableCell className="text-sm text-slate-600">{client.cpf || "—"}</TableCell>
                       <TableCell className="text-sm text-slate-600">{client.email || "—"}</TableCell>

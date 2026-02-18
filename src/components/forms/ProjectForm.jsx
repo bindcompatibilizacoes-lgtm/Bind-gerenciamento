@@ -54,16 +54,6 @@ export default function ProjectForm({ project, clients, professionals, partnerCo
 
   const [isPartnerProject, setIsPartnerProject] = useState(!!project?.partner_company_id);
 
-  // Auto-preencher nome do projeto com código do cliente
-  const handleClientChange = (clientId) => {
-    const selectedClient = clients.find(c => c.id === clientId);
-    setFormData({ 
-      ...formData, 
-      client_id: clientId,
-      name: selectedClient?.client_code ? `#${selectedClient.client_code} - ` : formData.name
-    });
-  };
-
   // Buscar pagamentos e projetos para calcular valor recebido de empresa parceira
   const { data: payments = [] } = useQuery({
     queryKey: ['payments'],
@@ -178,7 +168,7 @@ export default function ProjectForm({ project, clients, professionals, partnerCo
             <Label htmlFor="client">Cliente *</Label>
             <Select
               value={formData.client_id}
-              onValueChange={handleClientChange}
+              onValueChange={(value) => setFormData({ ...formData, client_id: value })}
               required
             >
               <SelectTrigger>
@@ -187,7 +177,7 @@ export default function ProjectForm({ project, clients, professionals, partnerCo
               <SelectContent>
                 {clients.map((client) => (
                   <SelectItem key={client.id} value={client.id}>
-                    {client.client_code ? `#${client.client_code} - ` : ''}{client.name}
+                    {client.name}
                   </SelectItem>
                 ))}
               </SelectContent>
