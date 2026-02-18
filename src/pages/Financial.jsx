@@ -1183,26 +1183,7 @@ export default function FinancialPage() {
           </AlertDialogContent>
         </AlertDialog>
 
-        {/* Edit Partner Payment Dialog */}
-        <Dialog open={!!editingPartnerPayment} onOpenChange={() => setEditingPartnerPayment(null)}>
-          <DialogContent className="max-w-lg">
-            <DialogHeader>
-              <DialogTitle>Editar Pagamento</DialogTitle>
-            </DialogHeader>
-            <div className="sr-only">Formulário para editar pagamento de empresa parceira</div>
-            {editingPartnerPayment && (
-              <PartnerCompanyPaymentForm
-                payment={editingPartnerPayment}
-                onSubmit={(data) => updatePartnerPaymentMutation.mutate({ id: editingPartnerPayment.id, data })}
-                onCancel={() => setEditingPartnerPayment(null)}
-                isLoading={updatePartnerPaymentMutation.isPending}
-              />
-            )}
-          </DialogContent>
-        </Dialog>
-
-
         </div>
-        </div>
-        );
-        }
+         </div>
+         );
+         }
