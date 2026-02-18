@@ -196,34 +196,14 @@ export default function Professionals() {
                       </DropdownMenu>
                     </div>
 
-                    <div className="space-y-2 mb-4">
-                      <div>
-                        <p className="text-xs font-medium text-slate-500 mb-1">Especialidades:</p>
-                        <div className="flex flex-wrap gap-2">
-                          {(Array.isArray(professional.specialty) ? professional.specialty : [professional.specialty])
-                            .filter(spec => spec && specialtyLabels[spec])
-                            .map((spec) => (
-                              <Badge key={spec} className={`${specialtyColors[spec]} border-0 font-medium`}>
-                                {specialtyLabels[spec]}
-                              </Badge>
-                            ))}
-                        </div>
-                      </div>
-
-                      {professionalDisciplines.length > 0 && (
-                        <div>
-                          <p className="text-xs font-medium text-slate-500 mb-1">Disciplinas vinculadas:</p>
-                          <div className="flex flex-wrap gap-2">
-                            {professionalDisciplines
-                              .filter(disc => specialtyLabels[disc])
-                              .map((disc) => (
-                                <Badge key={disc} variant="outline" className={`${specialtyColors[disc]} border text-xs`}>
-                                  {specialtyLabels[disc]}
-                                </Badge>
-                              ))}
-                          </div>
-                        </div>
-                      )}
+                    <div className="flex flex-wrap gap-2 mb-4">
+                      {(Array.isArray(professional.specialty) ? professional.specialty : [professional.specialty])
+                        .filter(spec => spec && specialtyLabels[spec])
+                        .map((spec) => (
+                          <Badge key={spec} className={`${specialtyColors[spec]} border-0 font-medium`}>
+                            {specialtyLabels[spec]}
+                          </Badge>
+                        ))}
                     </div>
 
                     <div className="text-sm text-slate-600 space-y-1 mb-4">
