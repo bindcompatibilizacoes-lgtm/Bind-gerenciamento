@@ -11,6 +11,7 @@ import { Plus, Search, Pencil, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import ProjectForm from "@/components/forms/ProjectForm";
+import SortSelector from "@/components/ui/sort-selector";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -56,6 +57,7 @@ export default function Projects() {
   const [search, setSearch] = useState("");
   const [disciplineFilter, setDisciplineFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [sortBy, setSortBy] = useState("code_asc");
   const [currentUser, setCurrentUser] = useState(null);
   const queryClient = useQueryClient();
 
@@ -70,7 +72,7 @@ export default function Projects() {
 
   const { data: projects = [] } = useQuery({
     queryKey: ['projects'],
-    queryFn: () => base44.entities.Project.list('-created_date')
+    queryFn: () => base44.entities.Project.list()
   });
 
   const { data: professionals = [] } = useQuery({
@@ -117,6 +119,11 @@ export default function Projects() {
     return professional?.name || "—";
   };
 
+  const getClientCode = (clientId) => {
+    const client = clients.find(c => c.id === clientId);
+    return client?.client_code || "";
+  };
+
   const userType = currentUser?.user_type || "colaborador";
   const partnerCompanyId = currentUser?.partner_company_id;
   const professionalId = currentUser?.professional_id;
@@ -138,6 +145,37 @@ export default function Projects() {
     const matchesStatus = statusFilter === "all" || project.status === statusFilter;
     return matchesSearch && matchesDiscipline && matchesStatus;
   });
+
+  const sortedProjects = [...filteredProjects].sort((a, b) => {
+    const codeA = getClientCode(a.client_id);
+    const codeB = getClientCode(b.client_id);
+    
+    switch (sortBy) {
+      case "code_asc":
+        return codeA.localeCompare(codeB);
+      case "code_desc":
+        return codeB.localeCompare(codeA);
+      case "name_asc":
+        return (a.name || "").localeCompare(b.name || "");
+      case "name_desc":
+        return (b.name || "").localeCompare(a.name || "");
+      case "date_asc":
+        return new Date(a.created_date) - new Date(b.created_date);
+      case "date_desc":
+        return new Date(b.created_date) - new Date(a.created_date);
+      default:
+        return 0;
+    }
+  });
+
+  const sortOptions = [
+    { value: "code_asc", label: "Código (Crescente)" },
+    { value: "code_desc", label: "Código (Decrescente)" },
+    { value: "name_asc", label: "Nome (A-Z)" },
+    { value: "name_desc", label: "Nome (Z-A)" },
+    { value: "date_asc", label: "Mais antigos" },
+    { value: "date_desc", label: "Mais recentes" }
+  ];
 
   const formatCurrency = (value) => {
     return value ? `R$ ${value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : "—";
@@ -194,6 +232,7 @@ export default function Projects() {
             />
           </div>
           <div className="flex gap-3">
+            <SortSelector value={sortBy} onChange={setSortBy} options={sortOptions} />
             <Select value={disciplineFilter} onValueChange={setDisciplineFilter}>
               <SelectTrigger className="w-40 bg-white">
                 <SelectValue />
@@ -230,6 +269,7 @@ export default function Projects() {
             <Table>
               <TableHeader>
                 <TableRow className="bg-slate-50">
+                  <TableHead className="font-semibold">Código</TableHead>
                   <TableHead className="font-semibold">Projeto</TableHead>
                   <TableHead className="font-semibold">Cliente</TableHead>
                   <TableHead className="font-semibold">Disciplina</TableHead>
@@ -247,16 +287,21 @@ export default function Projects() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredProjects.length === 0 ? (
+                {sortedProjects.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={14} className="text-center py-8 text-slate-500">
+                    <TableCell colSpan={15} className="text-center py-8 text-slate-500">
                       Nenhum projeto encontrado
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredProjects.map((project) => (
-                    <TableRow key={project.id} className="hover:bg-slate-50">
-                      <TableCell className="font-medium">
+                  sortedProjects.map((project) => {
+                    const clientCode = getClientCode(project.client_id);
+                    return (
+                      <TableRow key={project.id} className="hover:bg-slate-50">
+                        <TableCell className="font-semibold text-slate-700">
+                          {clientCode ? `#${clientCode}` : "—"}
+                        </TableCell>
+                        <TableCell className="font-medium">
                         <Link 
                           to={createPageUrl("ProjectDetails") + `?id=${project.id}`}
                           className="text-blue-600 hover:text-blue-800 hover:underline"
