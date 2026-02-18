@@ -559,17 +559,12 @@ export default function FinancialPage() {
                                {partnerCompany ? (
                                  <>
                                    <p className="text-sm font-medium text-purple-700">{partnerCompany}</p>
-                                   {payment.project_id && (
-                                     <Badge variant="outline" className="text-xs">
-                                       {getProjectName(payment.project_id)}
-                                     </Badge>
-                                   )}
                                  </>
                                ) : (
                                  <p className="text-sm font-medium">{getProjectName(payment.project_id)}</p>
                                )}
                              </div>
-                             {payment.client_id && (
+                             {!partnerCompany && payment.client_id && (
                                <p className="text-xs text-slate-600">
                                  Cliente: {getClientName(payment.client_id)}
                                </p>
