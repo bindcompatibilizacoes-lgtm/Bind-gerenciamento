@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CurrencyInput } from "@/components/ui/currency-input";
@@ -10,20 +10,21 @@ import { Loader2, X } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 
-const disciplines = [
-  { value: "architectural", label: "Arquitetônico" },
-  { value: "structural", label: "Estrutural" },
-  { value: "electrical", label: "Elétrico" },
-  { value: "hydrosanitary", label: "Hidrossanitário" },
-  { value: "fireprotection", label: "Prevenção de incêndio" },
-  { value: "survey", label: "Sondagem" },
-  { value: "lighting", label: "Luminotécnico" },
-  { value: "hvac", label: "HVAC" },
-  { value: "landscaping", label: "Paisagismo" },
-  { value: "foundation", label: "Fundação" },
-  { value: "interiors", label: "Interiores" },
-  { value: "compatibility", label: "Compatibilização" }
-];
+const disciplineLabels = {
+  architectural: "Arquitetônico",
+  structural: "Estrutural",
+  electrical: "Elétrico",
+  hydrosanitary: "Hidrossanitário",
+  fireprotection: "Prevenção de incêndio",
+  survey: "Sondagem",
+  topography: "Topografia",
+  lighting: "Luminotécnico",
+  hvac: "HVAC",
+  landscaping: "Paisagismo",
+  foundation: "Fundação",
+  interiors: "Interiores",
+  compatibility: "Compatibilização"
+};
 
 const statuses = [
   { value: "pending", label: "Aguardando início" },
@@ -34,6 +35,21 @@ const statuses = [
 ];
 
 export default function ProjectForm({ project, clients, professionals, partnerCompanies = [], onSubmit, onCancel, isLoading }) {
+  // Obter disciplinas disponíveis baseado nos profissionais cadastrados
+  const availableDisciplines = React.useMemo(() => {
+    const uniqueDisciplines = new Set();
+    professionals.forEach(prof => {
+      if (Array.isArray(prof.specialty)) {
+        prof.specialty.forEach(spec => uniqueDisciplines.add(spec));
+      } else if (prof.specialty) {
+        uniqueDisciplines.add(prof.specialty);
+      }
+    });
+    return Array.from(uniqueDisciplines)
+      .map(value => ({ value, label: disciplineLabels[value] || value }))
+      .filter(d => d.label)
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [professionals]);
   const [formData, setFormData] = useState({
     client_id: project?.client_id || "",
     partner_company_id: project?.partner_company_id || "",
@@ -263,8 +279,13 @@ export default function ProjectForm({ project, clients, professionals, partnerCo
 
         <div className="space-y-4">
           <Label>Disciplinas e Profissionais Responsáveis *</Label>
+          {availableDisciplines.length === 0 && (
+            <p className="text-sm text-amber-600 bg-amber-50 p-3 rounded-lg border border-amber-200">
+              Nenhuma disciplina disponível. Cadastre profissionais com suas especialidades primeiro.
+            </p>
+          )}
           <div className="space-y-3">
-            {disciplines.map((d) => {
+            {availableDisciplines.map((d) => {
               const isSelected = formData.discipline_professionals.some(dp => dp.discipline === d.value);
               const professionalId = getProfessionalForDiscipline(d.value);
               const professionalCost = getDisciplineField(d.value, 'professional_cost');
