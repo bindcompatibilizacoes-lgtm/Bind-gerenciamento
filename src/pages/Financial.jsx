@@ -420,53 +420,59 @@ export default function FinancialPage() {
               </Button>
             </div>
 
-        {/* Clientes e Profissionais lado a lado */}
+        {/* Projetos e Profissionais lado a lado */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Clientes com Botão de Pagamentos */}
+          {/* Projetos com Resumo Financeiro */}
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle>Clientes</CardTitle>
-              <SortSelect
-                value={clientSortBy}
-                onValueChange={setClientSortBy}
-                options={[
-                  { value: "-client_code", label: "Código (desc)", icon: "desc" },
-                  { value: "client_code", label: "Código (asc)", icon: "asc" },
-                  { value: "name", label: "Nome (A-Z)", icon: "alpha" },
-                  { value: "-name", label: "Nome (Z-A)", icon: "alpha" }
-                ]}
-              />
+            <CardHeader>
+              <CardTitle>Projetos</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-2 max-h-[400px] overflow-y-auto">
-                {clients.map(client => {
-                  const clientPayments = payments.filter(p => p.client_id === client.id);
-                  const hasPayments = clientPayments.length > 0;
-                  const clientCode = getClientCode(client.id);
+                {projects.map(project => {
+                  const projectReceivedPayments = payments.filter(p => 
+                    p.project_id === project.id && p.type === "received_from_client"
+                  );
+                  const projectPaidPayments = payments.filter(p => 
+                    p.project_id === project.id && p.type === "paid_to_professional"
+                  );
+                  const totalReceived = projectReceivedPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
+                  const totalPaid = projectPaidPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
+                  const projectValue = project.project_value || 0;
+                  const stillToReceive = projectValue - totalReceived;
+                  const stillToPay = (project.professional_cost || 0) - totalPaid;
                   
                   return (
                     <div 
-                      key={client.id} 
-                      className="flex items-center justify-between p-3 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors"
+                      key={project.id} 
+                      className="p-3 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors border border-slate-200"
                     >
-                      <div>
-                        <p className="font-medium text-slate-900">
-                          {clientCode && <span className="text-slate-600 font-mono mr-2">#{clientCode}</span>}
-                          {client.name}
-                        </p>
-                        <p className="text-sm text-slate-500">
-                          {clientPayments.length} {clientPayments.length === 1 ? 'registro' : 'registros'}
-                        </p>
+                      <div className="flex justify-between items-start mb-2">
+                        <div className="flex-1">
+                          <p className="font-medium text-slate-900">{project.name}</p>
+                          <p className="text-xs text-slate-500">{getClientName(project.client_id)}</p>
+                        </div>
                       </div>
-                      <Button 
-                        variant="outline" 
-                        size="sm"
-                        onClick={() => setSelectedClient(client)}
-                        disabled={!hasPayments}
-                      >
-                        Ver Pagamentos
-                        <ChevronRight className="w-4 h-4 ml-1" />
-                      </Button>
+                      <div className="grid grid-cols-2 gap-2 text-xs">
+                        <div className="bg-green-50 p-2 rounded">
+                          <p className="text-slate-600 mb-1">Recebido</p>
+                          <p className="font-semibold text-green-700">{formatCurrency(totalReceived)}</p>
+                          {projectValue > 0 && (
+                            <p className="text-slate-500 text-[11px] mt-1">
+                              Falta: {formatCurrency(stillToReceive)}
+                            </p>
+                          )}
+                        </div>
+                        <div className="bg-red-50 p-2 rounded">
+                          <p className="text-slate-600 mb-1">Pago</p>
+                          <p className="font-semibold text-red-700">{formatCurrency(totalPaid)}</p>
+                          {project.professional_cost > 0 && (
+                            <p className="text-slate-500 text-[11px] mt-1">
+                              Falta: {formatCurrency(stillToPay)}
+                            </p>
+                          )}
+                        </div>
+                      </div>
                     </div>
                   );
                 })}
