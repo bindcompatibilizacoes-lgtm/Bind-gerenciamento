@@ -389,49 +389,70 @@ export default function PartnerCompanies() {
                   </Button>
                 </div>
                 {getCompanyPaymentHistory(viewingPayments.id).length === 0 ? (
-                  <div className="text-center py-6 text-slate-500 bg-slate-50 rounded-lg">
-                    Nenhum pagamento registrado
-                  </div>
-                ) : (
-                  <div className="border rounded-lg overflow-hidden">
-                    <Table>
-                      <TableHeader>
-                        <TableRow className="bg-slate-50">
-                          <TableHead>Data</TableHead>
-                          <TableHead>Valor</TableHead>
-                          <TableHead>Método</TableHead>
-                          <TableHead>Observações</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {getCompanyPaymentHistory(viewingPayments.id)
-                          .sort((a, b) => new Date(b.payment_date) - new Date(a.payment_date))
-                          .map((payment) => (
-                            <TableRow key={payment.id}>
-                              <TableCell>
-                                {new Date(payment.payment_date).toLocaleDateString('pt-BR')}
-                              </TableCell>
-                              <TableCell className="font-medium text-green-600">
-                                {formatCurrency(payment.amount)}
-                              </TableCell>
-                              <TableCell className="text-sm text-slate-600">
-                                {payment.payment_method === 'transfer' ? 'Transferência' :
-                                 payment.payment_method === 'pix' ? 'PIX' :
-                                 payment.payment_method === 'cash' ? 'Dinheiro' :
-                                 payment.payment_method === 'check' ? 'Cheque' :
-                                 payment.payment_method === 'card' ? 'Cartão' :
-                                 payment.payment_method === 'boleto' ? 'Boleto' :
-                                 payment.payment_method || '—'}
-                              </TableCell>
-                              <TableCell className="text-sm text-slate-600">
-                                {payment.notes || "—"}
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                      </TableBody>
-                    </Table>
-                  </div>
-                )}
+                    <div className="text-center py-6 text-slate-500 bg-slate-50 rounded-lg">
+                      Nenhum pagamento registrado
+                    </div>
+                  ) : (
+                    <div className="border rounded-lg overflow-hidden">
+                      <Table>
+                        <TableHeader>
+                          <TableRow className="bg-slate-50">
+                            <TableHead>Data</TableHead>
+                            <TableHead className="text-right">Valor</TableHead>
+                            <TableHead>Método</TableHead>
+                            <TableHead>Observações</TableHead>
+                            <TableHead className="text-center">Ações</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {getCompanyPaymentHistory(viewingPayments.id)
+                            .sort((a, b) => new Date(b.payment_date) - new Date(a.payment_date))
+                            .map((payment) => (
+                              <TableRow key={payment.id} className="hover:bg-slate-50">
+                                <TableCell>
+                                  {new Date(payment.payment_date).toLocaleDateString('pt-BR')}
+                                </TableCell>
+                                <TableCell className="text-right font-medium text-green-600">
+                                  {formatCurrency(payment.amount)}
+                                </TableCell>
+                                <TableCell className="text-sm text-slate-600">
+                                  {payment.payment_method === 'transfer' ? 'Transferência' :
+                                   payment.payment_method === 'pix' ? 'PIX' :
+                                   payment.payment_method === 'cash' ? 'Dinheiro' :
+                                   payment.payment_method === 'check' ? 'Cheque' :
+                                   payment.payment_method === 'card' ? 'Cartão' :
+                                   payment.payment_method === 'boleto' ? 'Boleto' :
+                                   payment.payment_method || '—'}
+                                </TableCell>
+                                <TableCell className="text-sm text-slate-600">
+                                  {payment.notes || "—"}
+                                </TableCell>
+                                <TableCell>
+                                  <div className="flex justify-center gap-1">
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-8 w-8"
+                                      onClick={() => setEditingPayment(payment)}
+                                    >
+                                      <Pencil className="w-4 h-4" />
+                                    </Button>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+                                      onClick={() => setDeletingPayment(payment)}
+                                    >
+                                      <Trash2 className="w-4 h-4" />
+                                    </Button>
+                                  </div>
+                                </TableCell>
+                              </TableRow>
+                            ))}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  )}
               </div>
             </div>
           )}
