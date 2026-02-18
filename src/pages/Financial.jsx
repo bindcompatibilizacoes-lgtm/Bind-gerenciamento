@@ -53,7 +53,10 @@ export default function FinancialPage() {
     queryFn: () => base44.entities.Project.list(),
   });
 
-
+  const { data: clients = [] } = useQuery({
+    queryKey: ['clients'],
+    queryFn: () => base44.entities.Client.list(),
+  });
 
   const { data: professionals = [] } = useQuery({
     queryKey: ['professionals'],
