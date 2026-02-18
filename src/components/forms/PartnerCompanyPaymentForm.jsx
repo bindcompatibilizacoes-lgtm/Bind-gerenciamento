@@ -29,7 +29,9 @@ export default function PartnerCompanyPaymentForm({ payment, onSubmit, onCancel,
       alert("Informe um valor válido");
       return;
     }
-    onSubmit(formData);
+    // Garante que amount é um número sem problemas de conversão
+    const cleanAmount = typeof formData.amount === 'number' ? formData.amount : parseFloat(formData.amount);
+    onSubmit({ ...formData, amount: cleanAmount });
   };
 
   return (
