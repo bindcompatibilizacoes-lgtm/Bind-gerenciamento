@@ -32,22 +32,36 @@ import {
 } from "@/components/ui/alert-dialog";
 
 const specialtyLabels = {
-  architecture: "Arquitetura",
+  architectural: "Arquitetônico",
+  architectural_survey: "Levantamento arquitetônico",
   structural: "Estrutural",
-  hydrosanitary: "Hidrossanitário",
   electrical: "Elétrico",
+  hydrosanitary: "Hidrossanitário",
+  fireprotection: "Prevenção de incêndio",
+  lighting: "Luminotécnico",
+  hvac: "HVAC",
+  landscaping: "Paisagismo",
   survey: "Sondagem",
   topography: "Topografia",
+  foundation: "Fundação",
+  interiors: "Interiores",
   compatibility: "Compatibilização"
 };
 
 const specialtyColors = {
-  architecture: "bg-blue-100 text-blue-700",
+  architectural: "bg-blue-100 text-blue-700",
+  architectural_survey: "bg-indigo-100 text-indigo-700",
   structural: "bg-violet-100 text-violet-700",
-  hydrosanitary: "bg-cyan-100 text-cyan-700",
   electrical: "bg-yellow-100 text-yellow-700",
-  survey: "bg-amber-100 text-amber-700",
+  hydrosanitary: "bg-cyan-100 text-cyan-700",
+  fireprotection: "bg-red-100 text-red-700",
+  lighting: "bg-amber-100 text-amber-700",
+  hvac: "bg-sky-100 text-sky-700",
+  landscaping: "bg-green-100 text-green-700",
+  survey: "bg-stone-100 text-stone-700",
   topography: "bg-emerald-100 text-emerald-700",
+  foundation: "bg-slate-100 text-slate-700",
+  interiors: "bg-pink-100 text-pink-700",
   compatibility: "bg-orange-100 text-orange-700"
 };
 

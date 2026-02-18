@@ -48,35 +48,35 @@
  * The mainPage value must match a key in the PAGES object exactly.
  */
 import ClientDetails from './pages/ClientDetails';
-import Partners from './pages/Partners';
-import PendingApproval from './pages/PendingApproval';
-import ProjectDetails from './pages/ProjectDetails';
-import Professionals from './pages/Professionals';
+import Clients from './pages/Clients';
+import Dashboard from './pages/Dashboard';
 import Employees from './pages/Employees';
 import Financial from './pages/Financial';
 import PartnerCompanies from './pages/PartnerCompanies';
-import UserManagement from './pages/UserManagement';
+import Partners from './pages/Partners';
+import PendingApproval from './pages/PendingApproval';
+import Professionals from './pages/Professionals';
+import ProjectDetails from './pages/ProjectDetails';
 import ProjectWorkflow from './pages/ProjectWorkflow';
-import Dashboard from './pages/Dashboard';
-import Clients from './pages/Clients';
 import Projects from './pages/Projects';
+import UserManagement from './pages/UserManagement';
 import __Layout from './Layout.jsx';
 
 
 export const PAGES = {
     "ClientDetails": ClientDetails,
-    "Partners": Partners,
-    "PendingApproval": PendingApproval,
-    "ProjectDetails": ProjectDetails,
-    "Professionals": Professionals,
+    "Clients": Clients,
+    "Dashboard": Dashboard,
     "Employees": Employees,
     "Financial": Financial,
     "PartnerCompanies": PartnerCompanies,
-    "UserManagement": UserManagement,
+    "Partners": Partners,
+    "PendingApproval": PendingApproval,
+    "Professionals": Professionals,
+    "ProjectDetails": ProjectDetails,
     "ProjectWorkflow": ProjectWorkflow,
-    "Dashboard": Dashboard,
-    "Clients": Clients,
     "Projects": Projects,
+    "UserManagement": UserManagement,
 }
 
 export const pagesConfig = {
