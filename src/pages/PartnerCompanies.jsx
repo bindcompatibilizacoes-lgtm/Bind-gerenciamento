@@ -80,28 +80,13 @@ export default function PartnerCompanies() {
 
   const createPaymentMutation = useMutation({
     mutationFn: async (data) => {
-      // Cria registro na tabela PartnerCompanyPayment
       await base44.entities.PartnerCompanyPayment.create({
         ...data,
         partner_company_id: showPaymentDialog.id
       });
-
-      // Cria UM único registro Payment com o valor total, SEM vinculação a projeto específico
-      await base44.entities.Payment.create({
-        type: "received_from_client",
-        project_id: projects[0]?.id, // Projeto padrão (pode ser null)
-        client_id: null,
-        partner_company_id: showPaymentDialog.id,
-        amount: data.amount,
-        payment_date: data.payment_date,
-        payment_method: data.payment_method,
-        notes: data.notes || "Pagamento de empresa parceira"
-      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['partnerCompanyPayments'] });
-      queryClient.invalidateQueries({ queryKey: ['payments'] });
-      queryClient.invalidateQueries({ queryKey: ['projects'] });
       setShowPaymentDialog(null);
     }
   });
