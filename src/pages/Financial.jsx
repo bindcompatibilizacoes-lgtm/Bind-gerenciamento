@@ -1365,14 +1365,48 @@ export default function FinancialPage() {
             <div className="sr-only">Formulário para registrar pagamento de empresa parceira</div>
             {showPartnerPaymentDialog && (
               <PartnerCompanyPaymentForm
-                onSubmit={(data) => {
-                  base44.entities.PartnerCompanyPayment.create({
-                    ...data,
-                    partner_company_id: showPartnerPaymentDialog.id
-                  }).then(() => {
+                onSubmit={async (data) => {
+                  const linkedProjects = projects.filter(p => p.partner_company_id === showPartnerPaymentDialog.id);
+
+                  if (linkedProjects.length === 0) {
+                    alert('Nenhum projeto vinculado a esta empresa parceira');
+                    return;
+                  }
+
+                  // Dividir o valor igualmente entre os projetos
+                  const amountPerProject = data.amount / linkedProjects.length;
+
+                  try {
+                    // Criar registros de recebimento para cada projeto
+                    const paymentPromises = linkedProjects.map(project => 
+                      base44.entities.Payment.create({
+                        type: 'received_from_client',
+                        project_id: project.id,
+                        client_id: project.client_id,
+                        partner_company_id: showPartnerPaymentDialog.id,
+                        amount: amountPerProject,
+                        payment_date: data.payment_date,
+                        payment_method: data.payment_method,
+                        notes: `Pagamento dividido de ${showPartnerPaymentDialog.name}${data.notes ? ' - ' + data.notes : ''}`
+                      })
+                    );
+
+                    // Criar o registro de pagamento da empresa parceira
+                    await Promise.all([
+                      ...paymentPromises,
+                      base44.entities.PartnerCompanyPayment.create({
+                        ...data,
+                        partner_company_id: showPartnerPaymentDialog.id
+                      })
+                    ]);
+
                     queryClient.invalidateQueries({ queryKey: ['partnerCompanyPayments'] });
+                    queryClient.invalidateQueries({ queryKey: ['payments'] });
+                    queryClient.invalidateQueries({ queryKey: ['projects'] });
                     setShowPartnerPaymentDialog(null);
-                  });
+                  } catch (error) {
+                    alert('Erro ao registrar pagamento');
+                  }
                 }}
                 onCancel={() => setShowPartnerPaymentDialog(null)}
                 isLoading={false}
