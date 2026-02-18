@@ -448,13 +448,12 @@ export default function FinancialPage() {
 
         {/* Tabs */}
          <Tabs defaultValue="transactions" className="space-y-6">
-           <TabsList className="grid w-full grid-cols-5">
-             <TabsTrigger value="transactions">Transações</TabsTrigger>
-             <TabsTrigger value="expenses">Gastos Mensais</TabsTrigger>
-             <TabsTrigger value="expense-payments">Pagamentos de Gastos</TabsTrigger>
-             <TabsTrigger value="partner-payments">Pagamentos Parceiros</TabsTrigger>
-             <TabsTrigger value="distribution">Distribuição</TabsTrigger>
-           </TabsList>
+            <TabsList className="grid w-full grid-cols-4">
+              <TabsTrigger value="transactions">Transações</TabsTrigger>
+              <TabsTrigger value="expenses">Gastos Mensais</TabsTrigger>
+              <TabsTrigger value="expense-payments">Pagamentos de Gastos</TabsTrigger>
+              <TabsTrigger value="distribution">Distribuição</TabsTrigger>
+            </TabsList>
 
           <TabsContent value="transactions" className="space-y-6">
             <div className="flex justify-end">
