@@ -49,7 +49,7 @@ export default function ProjectForm({ project, clients, professionals, partnerCo
     return Array.from(uniqueDisciplines)
       .map(value => ({ value, label: disciplineLabels[value] || value }))
       .filter(d => d.label)
-      .sort((a, b) => a.label.localeCompare(b.label));
+      .sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
   }, [professionals]);
   const [formData, setFormData] = useState({
     client_id: project?.client_id || "",
