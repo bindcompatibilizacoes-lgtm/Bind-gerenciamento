@@ -95,6 +95,11 @@ export default function FinancialPage() {
     queryFn: () => base44.entities.Partner.list(),
   });
 
+  const { data: partnerCompanyPayments = [] } = useQuery({
+    queryKey: ['partnerCompanyPayments'],
+    queryFn: () => base44.entities.PartnerCompanyPayment.list('-payment_date'),
+  });
+
   const createPaymentMutation = useMutation({
     mutationFn: (paymentData) => base44.entities.Payment.create(paymentData),
     onSuccess: () => {
@@ -309,6 +314,24 @@ export default function FinancialPage() {
     });
   };
 
+  // Cálculo de empresas parceiras com débitos
+  const partnerCompaniesWithDebt = partnerCompanies.map(company => {
+    const linkedProjects = projects.filter(p => p.partner_company_id === company.id);
+    const totalReceived = linkedProjects.reduce((sum, p) => sum + (p.received_from_client || 0), 0);
+    const totalPaid = partnerCompanyPayments
+      .filter(p => p.partner_company_id === company.id)
+      .reduce((sum, p) => sum + (p.amount || 0), 0);
+    const amountOwed = Math.max(0, totalReceived - totalPaid);
+    
+    return { 
+      company, 
+      linkedProjects, 
+      totalReceived, 
+      totalPaid, 
+      amountOwed 
+    };
+  }).filter(p => p.amountOwed > 0 || p.totalPaid > 0);
+
   return (
     <div className="min-h-screen bg-slate-50 p-6">
       <div className="max-w-7xl mx-auto space-y-8">
@@ -394,13 +417,14 @@ export default function FinancialPage() {
         </div>
 
         {/* Tabs */}
-        <Tabs defaultValue="transactions" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="transactions">Transações</TabsTrigger>
-            <TabsTrigger value="expenses">Gastos Mensais</TabsTrigger>
-            <TabsTrigger value="expense-payments">Pagamentos de Gastos</TabsTrigger>
-            <TabsTrigger value="distribution">Distribuição</TabsTrigger>
-          </TabsList>
+         <Tabs defaultValue="transactions" className="space-y-6">
+           <TabsList className="grid w-full grid-cols-5">
+             <TabsTrigger value="transactions">Transações</TabsTrigger>
+             <TabsTrigger value="expenses">Gastos Mensais</TabsTrigger>
+             <TabsTrigger value="expense-payments">Pagamentos de Gastos</TabsTrigger>
+             <TabsTrigger value="partner-payments">Pagamentos Parceiros</TabsTrigger>
+             <TabsTrigger value="distribution">Distribuição</TabsTrigger>
+           </TabsList>
 
           <TabsContent value="transactions" className="space-y-6">
             <div className="flex justify-end">
