@@ -80,20 +80,19 @@ export default function PartnerCompanies() {
 
   const createPaymentMutation = useMutation({
     mutationFn: async (data) => {
-      // Cria um único registro na tabela PartnerCompanyPayment com o valor total
-      const partnerPayment = await base44.entities.PartnerCompanyPayment.create({
+      // Cria registro na tabela PartnerCompanyPayment
+      await base44.entities.PartnerCompanyPayment.create({
         ...data,
-        partner_company_id: showPaymentDialog.id,
-        amount: data.amount // Garante que o valor total é registrado
+        partner_company_id: showPaymentDialog.id
       });
 
-      // Cria um registro Payment com o valor total (representando a empresa que pagou)
+      // Cria UM único registro Payment com o valor total, SEM vinculação a projeto específico
       await base44.entities.Payment.create({
         type: "received_from_client",
-        project_id: projects.find(p => p.partner_company_id === showPaymentDialog.id)?.id || projects[0]?.id,
+        project_id: projects[0]?.id, // Projeto padrão (pode ser null)
         client_id: null,
         partner_company_id: showPaymentDialog.id,
-        amount: data.amount, // Valor total da empresa parceira
+        amount: data.amount,
         payment_date: data.payment_date,
         payment_method: data.payment_method,
         notes: data.notes || "Pagamento de empresa parceira"

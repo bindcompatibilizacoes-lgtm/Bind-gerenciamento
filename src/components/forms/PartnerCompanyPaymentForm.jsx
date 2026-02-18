@@ -42,8 +42,8 @@ export default function PartnerCompanyPaymentForm({ payment, onSubmit, onCancel,
         </Label>
         <CurrencyInput
           id="amount"
-          value={formData.amount * 100}
-          onChange={(value) => setFormData({ ...formData, amount: value / 100 })}
+          value={formData.amount}
+          onChange={(value) => setFormData({ ...formData, amount: value })}
           placeholder="R$ 0,00"
         />
       </div>
