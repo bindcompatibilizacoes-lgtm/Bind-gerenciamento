@@ -163,7 +163,23 @@ export default function PartnerCompanies() {
   };
 
   const getCompanyPaymentHistory = (companyId) => {
-    return partnerPayments.filter(p => p.partner_company_id === companyId);
+    // Combina pagamentos de PartnerCompanyPayment e Payment (registrados no Financeiro)
+    const partnerPaymentHistory = partnerPayments.filter(p => p.partner_company_id === companyId);
+    const directPayments = payments.filter(p => 
+      p.type === 'received_from_client' && 
+      p.partner_company_id === companyId
+    ).map(p => ({
+      id: p.id,
+      partner_company_id: companyId,
+      amount: p.amount,
+      payment_date: p.payment_date,
+      payment_method: p.payment_method,
+      notes: p.notes
+    }));
+    
+    return [...partnerPaymentHistory, ...directPayments].sort((a, b) => 
+      new Date(b.payment_date) - new Date(a.payment_date)
+    );
   };
 
   return (
