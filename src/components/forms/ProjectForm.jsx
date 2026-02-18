@@ -119,13 +119,13 @@ export default function ProjectForm({ project, clients, professionals, partnerCo
   const handleSubmit = (e) => {
     e.preventDefault();
     
-    // Calculate totals from disciplines
+    // Calcular totais das disciplinas
     const totalProfessionalCost = formData.discipline_professionals.reduce((sum, dp) => 
       sum + (Number(dp.professional_cost) || 0), 0);
     const totalPaidAmount = formData.discipline_professionals.reduce((sum, dp) => 
       sum + (Number(dp.paid_amount) || 0), 0);
     
-    // Convert string values to numbers in discipline_professionals
+    // Converter valores string em números em discipline_professionals
     const processedDisciplineProfessionals = formData.discipline_professionals.map(dp => ({
       ...dp,
       professional_cost: Number(dp.professional_cost) || 0,
