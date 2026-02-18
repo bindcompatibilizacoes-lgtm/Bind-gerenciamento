@@ -307,29 +307,29 @@ export default function PartnerCompanies() {
 
       {/* Payments Dialog */}
       <Dialog open={!!viewingPayments} onOpenChange={() => setViewingPayments(null)}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Pagamentos - {viewingPayments?.name}</DialogTitle>
+            <DialogTitle>Detalhes - {viewingPayments?.name}</DialogTitle>
           </DialogHeader>
           {viewingPayments && (
-            <div className="space-y-4">
+            <div className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <Card className="p-4 bg-blue-50 border-blue-200">
-                  <div className="text-sm text-blue-600 mb-1">Projetos Vinculados</div>
+                  <div className="text-sm text-blue-600 mb-1">Total Recebido</div>
                   <div className="text-2xl font-semibold text-blue-900">
-                    {getCompanyLinkedProjects(viewingPayments.id).length}
-                  </div>
-                </Card>
-                <Card className="p-4 bg-orange-50 border-orange-200">
-                  <div className="text-sm text-orange-600 mb-1">A Pagar</div>
-                  <div className="text-2xl font-semibold text-orange-900">
-                    {formatCurrency(getCompanyAmountOwed(viewingPayments.id))}
+                    {formatCurrency(getCompanyLinkedProjects(viewingPayments.id).reduce((sum, p) => sum + (p.received_from_client || 0), 0))}
                   </div>
                 </Card>
                 <Card className="p-4 bg-green-50 border-green-200">
                   <div className="text-sm text-green-600 mb-1">Já Pago</div>
                   <div className="text-2xl font-semibold text-green-900">
                     {formatCurrency(getCompanyPaymentHistory(viewingPayments.id).reduce((sum, p) => sum + (p.amount || 0), 0))}
+                  </div>
+                </Card>
+                <Card className="p-4 bg-orange-50 border-orange-200">
+                  <div className="text-sm text-orange-600 mb-1">A Pagar</div>
+                  <div className="text-2xl font-semibold text-orange-900">
+                    {formatCurrency(getCompanyAmountOwed(viewingPayments.id))}
                   </div>
                 </Card>
               </div>
@@ -340,23 +340,28 @@ export default function PartnerCompanies() {
                 </div>
                 {getCompanyLinkedProjects(viewingPayments.id).length === 0 ? (
                   <div className="text-center py-6 text-slate-500 bg-slate-50 rounded-lg">
-                    Nenhum projeto vinculado
+                    Nenhum projeto vinculado a esta empresa
                   </div>
                 ) : (
                   <div className="space-y-2">
                     {getCompanyLinkedProjects(viewingPayments.id).map((project) => (
                       <div key={project.id} className="p-3 bg-slate-50 rounded-lg border border-slate-200">
-                        <p className="font-medium text-slate-900">{project.name}</p>
-                        <p className="text-sm text-slate-600">Recebido: {formatCurrency(project.received_from_client || 0)}</p>
+                        <div className="flex justify-between items-start">
+                          <div>
+                            <p className="font-medium text-slate-900">{project.name}</p>
+                            <p className="text-xs text-slate-600 mt-1">Recebido do cliente</p>
+                          </div>
+                          <p className="font-semibold text-blue-600">{formatCurrency(project.received_from_client || 0)}</p>
+                        </div>
                       </div>
                     ))}
                   </div>
                 )}
               </div>
 
-              <div className="space-y-3">
+              <div className="space-y-3 pt-4 border-t border-slate-200">
                 <div className="flex justify-between items-center">
-                  <h3 className="font-semibold text-slate-900">Histórico de Pagamentos</h3>
+                  <h3 className="font-semibold text-slate-900">Pagamentos Recebidos</h3>
                   <Button 
                     size="sm"
                     onClick={() => setShowPaymentDialog(viewingPayments)}
