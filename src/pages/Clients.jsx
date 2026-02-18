@@ -7,7 +7,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Plus, Search, Pencil, Trash2 } from "lucide-react";
 import ClientForm from "@/components/forms/ClientForm";
-import SortSelect from "@/components/ui/sort-select";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,7 +23,6 @@ export default function Clients() {
   const [editingClient, setEditingClient] = useState(null);
   const [deletingClient, setDeletingClient] = useState(null);
   const [search, setSearch] = useState("");
-  const [sortOrder, setSortOrder] = useState("created_date_desc");
   const queryClient = useQueryClient();
 
   const { data: clients = [] } = useQuery({
@@ -62,25 +60,6 @@ export default function Clients() {
   client.cpf?.toLowerCase().includes(search.toLowerCase())
   );
 
-  const sortedClients = [...filteredClients].sort((a, b) => {
-    switch (sortOrder) {
-      case "created_date_desc":
-        return new Date(b.created_date) - new Date(a.created_date);
-      case "created_date_asc":
-        return new Date(a.created_date) - new Date(b.created_date);
-      case "name_asc":
-        return (a.name || "").localeCompare(b.name || "");
-      case "name_desc":
-        return (b.name || "").localeCompare(a.name || "");
-      case "id_asc":
-        return (a.id || "").localeCompare(b.id || "");
-      case "id_desc":
-        return (b.id || "").localeCompare(a.id || "");
-      default:
-        return 0;
-    }
-  });
-
   return (
     <div className="min-h-screen bg-slate-50">
       <div className="bg-zinc-100 mx-auto px-4 py-8 max-w-[1400px] sm:px-6 lg:px-8">
@@ -96,17 +75,15 @@ export default function Clients() {
           </Button>
         </div>
 
-        {/* Search and Sort */}
-        <div className="flex gap-3 mb-6">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-            <Input
-              placeholder="Buscar clientes..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-10 bg-white" />
-          </div>
-          <SortSelect value={sortOrder} onValueChange={setSortOrder} className="w-48 bg-white" />
+        {/* Search */}
+        <div className="relative mb-6">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+          <Input
+            placeholder="Buscar clientes..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-10 bg-white" />
+
         </div>
 
         {/* Table */}
@@ -124,14 +101,14 @@ export default function Clients() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {sortedClients.length === 0 ?
+                {filteredClients.length === 0 ?
                 <TableRow>
                     <TableCell colSpan={6} className="text-center py-8 text-slate-500">
                       Nenhum cliente encontrado
                     </TableCell>
                   </TableRow> :
 
-                sortedClients.map((client) =>
+                filteredClients.map((client) =>
                 <TableRow key={client.id} className="hover:bg-slate-50">
                       <TableCell className="bg-zinc-200 p-2 font-medium align-middle [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]">{client.name}</TableCell>
                       <TableCell className="text-sm text-slate-600">{client.cpf || "—"}</TableCell>

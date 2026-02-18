@@ -11,7 +11,6 @@ import { Plus, Search, Pencil, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import ProjectForm from "@/components/forms/ProjectForm";
-import SortSelect from "@/components/ui/sort-select";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -57,7 +56,6 @@ export default function Projects() {
   const [search, setSearch] = useState("");
   const [disciplineFilter, setDisciplineFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [sortOrder, setSortOrder] = useState("created_date_desc");
   const [currentUser, setCurrentUser] = useState(null);
   const queryClient = useQueryClient();
 
@@ -141,25 +139,6 @@ export default function Projects() {
     return matchesSearch && matchesDiscipline && matchesStatus;
   });
 
-  const sortedProjects = [...filteredProjects].sort((a, b) => {
-    switch (sortOrder) {
-      case "created_date_desc":
-        return new Date(b.created_date) - new Date(a.created_date);
-      case "created_date_asc":
-        return new Date(a.created_date) - new Date(b.created_date);
-      case "name_asc":
-        return (a.name || "").localeCompare(b.name || "");
-      case "name_desc":
-        return (b.name || "").localeCompare(a.name || "");
-      case "id_asc":
-        return (a.id || "").localeCompare(b.id || "");
-      case "id_desc":
-        return (b.id || "").localeCompare(a.id || "");
-      default:
-        return 0;
-    }
-  });
-
   const formatCurrency = (value) => {
     return value ? `R$ ${value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : "—";
   };
@@ -215,7 +194,6 @@ export default function Projects() {
             />
           </div>
           <div className="flex gap-3">
-            <SortSelect value={sortOrder} onValueChange={setSortOrder} className="w-48 bg-white" />
             <Select value={disciplineFilter} onValueChange={setDisciplineFilter}>
               <SelectTrigger className="w-40 bg-white">
                 <SelectValue />
@@ -269,14 +247,14 @@ export default function Projects() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {sortedProjects.length === 0 ? (
+                {filteredProjects.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={14} className="text-center py-8 text-slate-500">
                       Nenhum projeto encontrado
                     </TableCell>
                   </TableRow>
                 ) : (
-                  sortedProjects.map((project) => (
+                  filteredProjects.map((project) => (
                     <TableRow key={project.id} className="hover:bg-slate-50">
                       <TableCell className="font-medium">
                         <Link 
