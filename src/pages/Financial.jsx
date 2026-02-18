@@ -530,25 +530,33 @@ export default function FinancialPage() {
                   <p className="text-slate-500 text-sm italic">Nenhum recebimento registrado</p>
                 ) : (
                   payments
-                    .filter(p => p.type === "received_from_client")
-                    .map(payment => {
-                      const partnerCompany = getPartnerCompanyName(payment.partner_company_id);
-                      
-                      return (
-                        <div key={payment.id} className="p-3 bg-green-50 rounded-lg border border-green-200 hover:border-green-300 transition-colors">
-                          <div className="flex justify-between items-start">
-                            <div className="flex-1">
-                              <div className="flex items-center gap-2 mb-1">
-                                <p className="text-sm font-medium">{getProjectName(payment.project_id)}</p>
-                                {partnerCompany && (
-                                  <Badge variant="outline" className="text-xs border-purple-600 text-purple-600">
-                                    {partnerCompany}
-                                  </Badge>
-                                )}
-                              </div>
-                              <p className="text-xs text-slate-600">
-                                Cliente: {getClientName(payment.client_id)}
-                              </p>
+                   .filter(p => p.type === "received_from_client")
+                   .map(payment => {
+                     const partnerCompany = getPartnerCompanyName(payment.partner_company_id);
+
+                     return (
+                       <div key={payment.id} className="p-3 bg-green-50 rounded-lg border border-green-200 hover:border-green-300 transition-colors">
+                         <div className="flex justify-between items-start">
+                           <div className="flex-1">
+                             <div className="flex items-center gap-2 mb-1">
+                               {partnerCompany ? (
+                                 <>
+                                   <p className="text-sm font-medium text-purple-700">{partnerCompany}</p>
+                                   {payment.project_id && (
+                                     <Badge variant="outline" className="text-xs">
+                                       {getProjectName(payment.project_id)}
+                                     </Badge>
+                                   )}
+                                 </>
+                               ) : (
+                                 <p className="text-sm font-medium">{getProjectName(payment.project_id)}</p>
+                               )}
+                             </div>
+                             {payment.client_id && (
+                               <p className="text-xs text-slate-600">
+                                 Cliente: {getClientName(payment.client_id)}
+                               </p>
+                             )}
                               <p className="text-xs text-slate-600">
                                 {format(new Date(payment.payment_date), "dd/MM/yyyy", { locale: ptBR })} • {paymentMethodLabels[payment.payment_method]}
                               </p>
