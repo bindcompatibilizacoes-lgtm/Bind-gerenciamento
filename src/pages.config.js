@@ -58,8 +58,8 @@ import PartnerCompanies from './pages/PartnerCompanies';
 import UserManagement from './pages/UserManagement';
 import ProjectWorkflow from './pages/ProjectWorkflow';
 import Dashboard from './pages/Dashboard';
-import Projects from './pages/Projects';
 import Clients from './pages/Clients';
+import Projects from './pages/Projects';
 import __Layout from './Layout.jsx';
 
 
@@ -75,8 +75,8 @@ export const PAGES = {
     "UserManagement": UserManagement,
     "ProjectWorkflow": ProjectWorkflow,
     "Dashboard": Dashboard,
-    "Projects": Projects,
     "Clients": Clients,
+    "Projects": Projects,
 }
 
 export const pagesConfig = {
