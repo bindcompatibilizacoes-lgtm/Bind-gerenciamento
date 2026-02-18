@@ -427,52 +427,52 @@ export default function FinancialPage() {
             <CardContent>
               <div className="space-y-2 max-h-[400px] overflow-y-auto">
                 {projects.map(project => {
-                  const projectReceivedPayments = payments.filter(p => 
-                    p.project_id === project.id && p.type === "received_from_client"
-                  );
-                  const projectPaidPayments = payments.filter(p => 
-                    p.project_id === project.id && p.type === "paid_to_professional"
-                  );
-                  const totalReceived = projectReceivedPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
-                  const totalPaid = projectPaidPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
-                  const projectValue = project.project_value || 0;
-                  const stillToReceive = projectValue - totalReceived;
-                  const stillToPay = (project.professional_cost || 0) - totalPaid;
-                  
-                  return (
-                    <div 
-                      key={project.id} 
-                      className="p-3 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors border border-slate-200"
-                    >
-                      <div className="flex justify-between items-start mb-2">
-                        <div className="flex-1">
-                          <p className="font-medium text-slate-900">{project.name}</p>
-                          <p className="text-xs text-slate-500">{getClientName(project.client_id)}</p>
-                        </div>
-                      </div>
-                      <div className="grid grid-cols-2 gap-2 text-xs">
-                        <div className="bg-green-50 p-2 rounded">
-                          <p className="text-slate-600 mb-1">Recebido</p>
-                          <p className="font-semibold text-green-700">{formatCurrency(totalReceived)}</p>
-                          {projectValue > 0 && (
-                            <p className="text-slate-500 text-[11px] mt-1">
-                              Falta: {formatCurrency(stillToReceive)}
-                            </p>
-                          )}
-                        </div>
-                        <div className="bg-red-50 p-2 rounded">
-                          <p className="text-slate-600 mb-1">Pago</p>
-                          <p className="font-semibold text-red-700">{formatCurrency(totalPaid)}</p>
-                          {project.professional_cost > 0 && (
-                            <p className="text-slate-500 text-[11px] mt-1">
-                              Falta: {formatCurrency(stillToPay)}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
+                   const projectReceivedPayments = payments.filter(p => 
+                     p.project_id === project.id && p.type === "received_from_client" && !p.partner_company_id
+                   );
+                   const projectPaidPayments = payments.filter(p => 
+                     p.project_id === project.id && p.type === "paid_to_professional"
+                   );
+                   const totalReceived = projectReceivedPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
+                   const totalPaid = projectPaidPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
+                   const projectValue = project.project_value || 0;
+                   const stillToReceive = projectValue - totalReceived;
+                   const stillToPay = (project.professional_cost || 0) - totalPaid;
+
+                   return (
+                     <div 
+                       key={project.id} 
+                       className="p-3 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors border border-slate-200"
+                     >
+                       <div className="flex justify-between items-start mb-2">
+                         <div className="flex-1">
+                           <p className="font-medium text-slate-900">{project.name}</p>
+                           <p className="text-xs text-slate-500">{getClientName(project.client_id)}</p>
+                         </div>
+                       </div>
+                       <div className="grid grid-cols-2 gap-2 text-xs">
+                         <div className="bg-green-50 p-2 rounded">
+                           <p className="text-slate-600 mb-1">Recebido</p>
+                           <p className="font-semibold text-green-700">{formatCurrency(totalReceived)}</p>
+                           {projectValue > 0 && (
+                             <p className="text-slate-500 text-[11px] mt-1">
+                               Falta: {formatCurrency(stillToReceive)}
+                             </p>
+                           )}
+                         </div>
+                         <div className="bg-red-50 p-2 rounded">
+                           <p className="text-slate-600 mb-1">Pago</p>
+                           <p className="font-semibold text-red-700">{formatCurrency(totalPaid)}</p>
+                           {project.professional_cost > 0 && (
+                             <p className="text-slate-500 text-[11px] mt-1">
+                               Falta: {formatCurrency(stillToPay)}
+                             </p>
+                           )}
+                         </div>
+                       </div>
+                     </div>
+                   );
+                 })}
               </div>
             </CardContent>
           </Card>
