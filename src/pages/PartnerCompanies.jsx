@@ -86,10 +86,10 @@ export default function PartnerCompanies() {
         partner_company_id: showPaymentDialog.id
       });
 
-      // Cria UM único registro Payment com o valor total, SEM vinculação a projeto específico
+      // Cria registro Payment com o valor total para aparecer em Recebimentos
       await base44.entities.Payment.create({
         type: "received_from_client",
-        project_id: projects[0]?.id, // Projeto padrão (pode ser null)
+        project_id: null,
         client_id: null,
         partner_company_id: showPaymentDialog.id,
         amount: data.amount,
@@ -97,6 +97,27 @@ export default function PartnerCompanies() {
         payment_method: data.payment_method,
         notes: data.notes || "Pagamento de empresa parceira"
       });
+
+      // Encontra projetos vinculados e cria registros de distribuição
+      const linkedProjects = projects.filter(p => p.partner_company_id === showPaymentDialog.id);
+      if (linkedProjects.length > 0) {
+        const amountPerProject = data.amount / linkedProjects.length;
+        
+        const distributionPayments = linkedProjects.map(project => 
+          base44.entities.Payment.create({
+            type: "received_from_client",
+            project_id: project.id,
+            client_id: project.client_id,
+            partner_company_id: showPaymentDialog.id,
+            amount: amountPerProject,
+            payment_date: data.payment_date,
+            payment_method: data.payment_method,
+            notes: `Distribuição de pagamento da empresa parceira`
+          })
+        );
+        
+        await Promise.all(distributionPayments);
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['partnerCompanyPayments'] });
