@@ -57,7 +57,7 @@ export default function Projects() {
   const [search, setSearch] = useState("");
   const [disciplineFilter, setDisciplineFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [sortBy, setSortBy] = useState("code_asc");
+  const [sortBy, setSortBy] = useState("code_desc");
   const [currentUser, setCurrentUser] = useState(null);
   const queryClient = useQueryClient();
 

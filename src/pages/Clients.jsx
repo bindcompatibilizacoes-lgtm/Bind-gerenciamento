@@ -24,7 +24,7 @@ export default function Clients() {
   const [editingClient, setEditingClient] = useState(null);
   const [deletingClient, setDeletingClient] = useState(null);
   const [search, setSearch] = useState("");
-  const [sortBy, setSortBy] = useState("code_asc");
+  const [sortBy, setSortBy] = useState("code_desc");
   const queryClient = useQueryClient();
 
   const { data: clients = [] } = useQuery({
