@@ -433,19 +433,7 @@ export default function FinancialPage() {
                   const projectPaidPayments = payments.filter(p => 
                     p.project_id === project.id && p.type === "paid_to_professional"
                   );
-                  let totalReceived = projectReceivedPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
-
-                  // Adicionar distribuição de pagamentos de empresas parceiras
-                  if (project.partner_company_id) {
-                    const linkedProjects = projects.filter(p => p.partner_company_id === project.partner_company_id);
-                    const partnerPayments = partnerCompanyPayments.filter(p => p.partner_company_id === project.partner_company_id);
-                    const totalPartnerPaid = partnerPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
-
-                    if (linkedProjects.length > 0) {
-                      totalReceived += totalPartnerPaid / linkedProjects.length;
-                    }
-                  }
-
+                  const totalReceived = projectReceivedPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
                   const totalPaid = projectPaidPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
                   const projectValue = project.project_value || 0;
                   const stillToReceive = projectValue - totalReceived;
