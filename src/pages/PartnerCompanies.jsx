@@ -154,12 +154,20 @@ export default function PartnerCompanies() {
     const linkedProjects = getCompanyLinkedProjects(companyId);
     if (linkedProjects.length === 0) return 0;
     
-    const totalReceived = linkedProjects.reduce((sum, p) => sum + (p.received_from_client || 0), 0);
-    const totalPaidToCompany = partnerPayments
-      .filter(p => p.partner_company_id === companyId)
-      .reduce((sum, p) => sum + (p.amount || 0), 0);
+    // Total a receber: soma dos valores dos projetos
+    const totalProjectValues = linkedProjects.reduce((sum, p) => sum + (p.project_value || 0), 0);
     
-    return Math.max(0, totalReceived - totalPaidToCompany);
+    // Total já recebido: soma dos pagamentos registrados (PartnerCompanyPayment + Payment direto)
+    const partnerPaymentHistory = partnerPayments.filter(p => p.partner_company_id === companyId);
+    const directPayments = payments.filter(p => 
+      p.type === 'received_from_client' && p.partner_company_id === companyId
+    );
+    const totalReceived = 
+      partnerPaymentHistory.reduce((sum, p) => sum + (p.amount || 0), 0) +
+      directPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
+    
+    // Restante = Total a receber - Total já recebido
+    return Math.max(0, totalProjectValues - totalReceived);
   };
 
   const getCompanyPaymentHistory = (companyId) => {
