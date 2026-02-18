@@ -418,13 +418,14 @@ export default function FinancialPage() {
 
         {/* Tabs */}
          <Tabs defaultValue="transactions" className="space-y-6">
-           <TabsList className="grid w-full grid-cols-5">
-             <TabsTrigger value="transactions">Transações</TabsTrigger>
-             <TabsTrigger value="expenses">Gastos Mensais</TabsTrigger>
-             <TabsTrigger value="expense-payments">Pagamentos de Gastos</TabsTrigger>
-             <TabsTrigger value="partner-payments">Pagamentos Parceiros</TabsTrigger>
-             <TabsTrigger value="distribution">Distribuição</TabsTrigger>
-           </TabsList>
+           <TabsList className="grid w-full grid-cols-6">
+              <TabsTrigger value="transactions">Transações</TabsTrigger>
+              <TabsTrigger value="projects">Projetos</TabsTrigger>
+              <TabsTrigger value="expenses">Gastos Mensais</TabsTrigger>
+              <TabsTrigger value="expense-payments">Pagamentos de Gastos</TabsTrigger>
+              <TabsTrigger value="partner-payments">Pagamentos Parceiros</TabsTrigger>
+              <TabsTrigger value="distribution">Distribuição</TabsTrigger>
+            </TabsList>
 
           <TabsContent value="transactions" className="space-y-6">
             <div className="flex justify-end">
@@ -685,6 +686,135 @@ export default function FinancialPage() {
             </CardContent>
           </Card>
         </div>
+          </TabsContent>
+
+          <TabsContent value="projects" className="space-y-6">
+            <div>
+              <h2 className="text-xl font-semibold text-slate-900">Análise Financeira por Projeto</h2>
+              <p className="text-sm text-slate-500 mt-1">Valores recebidos, a receber, pagos e a pagar em cada projeto</p>
+            </div>
+
+            {projects.length === 0 ? (
+              <Card className="p-8">
+                <p className="text-slate-500 text-center italic">Nenhum projeto cadastrado</p>
+              </Card>
+            ) : (
+              <div className="grid grid-cols-1 gap-4">
+                {projects.map((project) => {
+                  const projectReceivedPayments = payments.filter(p => p.type === "received_from_client" && p.project_id === project.id);
+                  const projectPaidPayments = payments.filter(p => p.type === "paid_to_professional" && p.project_id === project.id);
+
+                  const totalReceivedFromClient = projectReceivedPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
+                  const totalPaidToProfessional = projectPaidPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
+                  const projectValue = project.project_value || 0;
+                  const professionalCost = project.professional_cost || 0;
+
+                  const missingFromClient = Math.max(0, projectValue - totalReceivedFromClient);
+                  const missingToProfessional = Math.max(0, professionalCost - totalPaidToProfessional);
+
+                  const clientName = getClientName(project.client_id);
+                  const profit = totalReceivedFromClient - totalPaidToProfessional;
+
+                  return (
+                    <Card key={project.id} className="p-6 border-l-4 border-l-blue-400 hover:shadow-lg transition-shadow">
+                      <div className="space-y-4">
+                        <div className="flex justify-between items-start">
+                          <div>
+                            <h3 className="text-lg font-semibold text-slate-900">{project.name}</h3>
+                            <p className="text-sm text-slate-600 mt-1">Cliente: {clientName}</p>
+                          </div>
+                          <Badge variant="outline">{project.status}</Badge>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          {/* Recebimentos */}
+                          <div className="bg-gradient-to-br from-green-50 to-green-50 rounded-lg p-4 border border-green-200">
+                            <h4 className="text-sm font-semibold text-green-900 mb-3">RECEBIMENTOS (Cliente)</h4>
+                            <div className="space-y-2">
+                              <div className="flex justify-between">
+                                <span className="text-xs text-slate-700">Valor do Projeto</span>
+                                <span className="text-sm font-semibold text-slate-900">{formatCurrency(projectValue)}</span>
+                              </div>
+                              <div className="border-t border-green-200 my-2 pt-2">
+                                <div className="flex justify-between mb-2">
+                                  <span className="text-xs text-green-700 font-medium">✓ Já Recebido</span>
+                                  <span className="text-sm font-bold text-green-700">{formatCurrency(totalReceivedFromClient)}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span className="text-xs text-orange-700 font-medium">✗ A Receber</span>
+                                  <span className="text-sm font-bold text-orange-700">{formatCurrency(missingFromClient)}</span>
+                                </div>
+                              </div>
+                              {projectReceivedPayments.length > 0 && (
+                                <div className="text-xs text-slate-600 pt-2 border-t border-green-200 max-h-20 overflow-y-auto">
+                                  {projectReceivedPayments.map(p => (
+                                    <div key={p.id} className="flex justify-between py-1">
+                                      <span>{format(new Date(p.payment_date), 'dd/MM')}</span>
+                                      <span className="font-medium">{formatCurrency(p.amount)}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Pagamentos */}
+                          <div className="bg-gradient-to-br from-red-50 to-red-50 rounded-lg p-4 border border-red-200">
+                            <h4 className="text-sm font-semibold text-red-900 mb-3">PAGAMENTOS (Profissionais)</h4>
+                            <div className="space-y-2">
+                              <div className="flex justify-between">
+                                <span className="text-xs text-slate-700">Custo Total</span>
+                                <span className="text-sm font-semibold text-slate-900">{formatCurrency(professionalCost)}</span>
+                              </div>
+                              <div className="border-t border-red-200 my-2 pt-2">
+                                <div className="flex justify-between mb-2">
+                                  <span className="text-xs text-red-700 font-medium">✓ Já Pago</span>
+                                  <span className="text-sm font-bold text-red-700">{formatCurrency(totalPaidToProfessional)}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span className="text-xs text-orange-700 font-medium">✗ A Pagar</span>
+                                  <span className="text-sm font-bold text-orange-700">{formatCurrency(missingToProfessional)}</span>
+                                </div>
+                              </div>
+                              {projectPaidPayments.length > 0 && (
+                                <div className="text-xs text-slate-600 pt-2 border-t border-red-200 max-h-20 overflow-y-auto">
+                                  {projectPaidPayments.map(p => (
+                                    <div key={p.id} className="flex justify-between py-1">
+                                      <span>{format(new Date(p.payment_date), 'dd/MM')}</span>
+                                      <span className="font-medium">{formatCurrency(p.amount)}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Resumo */}
+                        <div className="bg-slate-50 rounded-lg p-4 border border-slate-200">
+                          <div className="grid grid-cols-3 gap-3">
+                            <div>
+                              <p className="text-xs text-slate-600 mb-1">Margem Atual</p>
+                              <p className={`text-lg font-bold ${profit > 0 ? 'text-green-600' : profit < 0 ? 'text-red-600' : 'text-slate-600'}`}>
+                                {formatCurrency(profit)}
+                              </p>
+                            </div>
+                            <div>
+                              <p className="text-xs text-slate-600 mb-1">Falta Receber</p>
+                              <p className="text-lg font-bold text-orange-600">{formatCurrency(missingFromClient)}</p>
+                            </div>
+                            <div>
+                              <p className="text-xs text-slate-600 mb-1">Falta Pagar</p>
+                              <p className="text-lg font-bold text-orange-600">{formatCurrency(missingToProfessional)}</p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </Card>
+                  );
+                })}
+              </div>
+            )}
           </TabsContent>
 
           <TabsContent value="expenses" className="space-y-6">
