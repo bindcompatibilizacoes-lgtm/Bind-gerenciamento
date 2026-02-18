@@ -252,10 +252,7 @@ export default function FinancialPage() {
   const totalDistributed = distributions
     .reduce((sum, d) => sum + (d.profit_distribution || 0) + (d.cash_reserve || 0) + (d.investment_reserve || 0), 0);
   
-  // Saldo disponível = recebido dos clientes - pago a profissionais - gastos mensais - distribuições
-  // (não inclui pagamentos a empresas parceiras, pois esses são vinculados aos projetos)
-  const totalPartnerPayments = partnerCompanyPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
-  const balance = totalReceived - totalPaid - totalMonthlyExpenses - totalDistributed - totalPartnerPayments;
+  const balance = totalReceived - totalPaid - totalMonthlyExpenses - totalDistributed;
 
   const formatCurrency = (value) => {
     return `R$ ${value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
