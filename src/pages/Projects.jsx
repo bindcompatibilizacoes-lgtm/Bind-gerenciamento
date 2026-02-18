@@ -241,7 +241,7 @@ export default function Projects() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Todas disciplinas</SelectItem>
-                <SelectItem value="architecture">Arquitetura</SelectItem>
+                <SelectItem value="architectural">Arquitetura</SelectItem>
                 <SelectItem value="structural">Estrutural</SelectItem>
                 <SelectItem value="hydrosanitary">Hidrossanitário</SelectItem>
                 <SelectItem value="electrical">Elétrico</SelectItem>
