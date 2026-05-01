@@ -195,8 +195,7 @@ export default function Projects() {
   };
 
   return (
-    <div className="min-h-screen">
-      <div className="max-w-[1600px] mx-auto">
+    <>
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
           <div>
@@ -389,7 +388,6 @@ export default function Projects() {
             </p>
           </div>
         </div>
-      </div>
 
       {/* Create Dialog */}
       <Dialog open={showForm} onOpenChange={setShowForm}>
@@ -446,6 +444,6 @@ export default function Projects() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </>
   );
 }

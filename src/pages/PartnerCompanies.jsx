@@ -191,8 +191,7 @@ export default function PartnerCompanies() {
   };
 
   return (
-    <div className="min-h-screen">
-      <div className="max-w-[1400px] mx-auto">
+    <div className="space-y-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
           <div>
@@ -333,7 +332,6 @@ export default function PartnerCompanies() {
             </Table>
           </div>
         </div>
-      </div>
 
       {/* Create Dialog */}
       <Dialog open={showForm} onOpenChange={setShowForm}>
@@ -575,6 +573,6 @@ export default function PartnerCompanies() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      </div>
-      );
-      }
+    </div>
+  );
+}

@@ -194,8 +194,7 @@ export default function Dashboard() {
     : projects;
 
   return (
-    <div className="min-h-screen">
-      <div className="mx-auto max-w-7xl">
+    <>
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
           <div>
@@ -305,7 +304,6 @@ export default function Dashboard() {
             );
           })}
         </div>
-      </div>
 
       {/* New Project Dialog */}
       <Dialog open={showProjectForm} onOpenChange={setShowProjectForm}>
@@ -322,6 +320,7 @@ export default function Dashboard() {
 
         </DialogContent>
       </Dialog>
-    </div>);
+    </>
+  );
 
 }

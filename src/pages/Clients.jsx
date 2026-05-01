@@ -63,8 +63,7 @@ export default function Clients() {
   );
 
   return (
-    <div className="min-h-screen">
-      <div className="mx-auto max-w-[1400px]">
+    <div className="space-y-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
           <div>
@@ -159,7 +158,6 @@ export default function Clients() {
             </Table>
           </div>
         </div>
-      </div>
 
       {/* Create Dialog */}
       <Dialog open={showForm} onOpenChange={setShowForm}>
@@ -210,6 +208,6 @@ export default function Clients() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>);
-
+    </div>
+  );
 }
