@@ -1108,7 +1108,6 @@ export default function FinancialPage() {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-        </div>
-      </div>
+    </div>
   );
 }
