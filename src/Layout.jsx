@@ -63,9 +63,9 @@ export default function Layout({ children, currentPageName }) {
   const navItems = allNavItems.filter(item => item.allowedTypes.includes(userType));
 
   return (
-    <div className="min-h-screen bg-slate-50 flex">
+    <div className="min-h-screen bg-[#ebebeb] flex">
       {/* Sidebar Desktop */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 bg-white border-r border-slate-200">
+      <aside className="hidden lg:flex lg:flex-col lg:w-64 bg-[#dedede] border-r border-slate-300 rounded-r-3xl overflow-hidden">
         <div className="flex-1 flex flex-col overflow-y-auto">
           {/* Logo */}
           <Link to={createPageUrl("Dashboard")} className="bg-[#f2f2f2] p-6 flex items-center justify-center border-b border-slate-200">
@@ -73,33 +73,30 @@ export default function Layout({ children, currentPageName }) {
           </Link>
 
           {/* Navigation */}
-          <nav className="bg-[#dedede] text-zinc-950 px-4 py-6 flex-1 space-y-1">
+          <nav className="px-3 py-6 flex-1 space-y-1">
             {navItems.map((item) =>
             <Link key={item.page} to={createPageUrl(item.page)}>
-                <Button
-                variant="ghost"
-                className={cn(
-                  "w-full justify-start gap-3 text-slate-600 hover:text-slate-900 hover:bg-slate-100",
-                  currentPageName === item.page && "bg-slate-100 text-slate-900"
+                <div className={cn(
+                  "flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-all duration-200 text-sm font-medium",
+                  currentPageName === item.page
+                    ? "bg-slate-800 text-white shadow-sm"
+                    : "text-slate-600 hover:bg-slate-200 hover:text-slate-900"
                 )}>
-
-                  <item.icon className="w-5 h-5" />
+                  <item.icon className="w-4 h-4 shrink-0" />
                   {item.name}
-                </Button>
+                </div>
               </Link>
             )}
           </nav>
 
           {/* Logout */}
-          <div className="p-4 border-t border-slate-200">
-            <Button
-              variant="ghost"
-              className="w-full justify-start gap-3 text-slate-600 hover:text-slate-900"
-              onClick={handleLogout}>
-
-              <LogOut className="w-5 h-5" />
+          <div className="p-3 border-t border-slate-300">
+            <div
+              onClick={handleLogout}
+              className="flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer text-sm font-medium text-slate-600 hover:bg-slate-200 hover:text-slate-900 transition-all duration-200">
+              <LogOut className="w-4 h-4 shrink-0" />
               Sair
-            </Button>
+            </div>
           </div>
         </div>
       </aside>
@@ -107,8 +104,8 @@ export default function Layout({ children, currentPageName }) {
       {/* Mobile Sidebar */}
       {sidebarOpen &&
       <div className="lg:hidden fixed inset-0 z-50 bg-slate-900/50" onClick={() => setSidebarOpen(false)}>
-          <aside className="fixed inset-y-0 left-0 w-64 bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between p-6 border-b border-slate-200">
+          <aside className="fixed inset-y-0 left-0 w-64 bg-[#dedede] shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between p-6 border-b border-slate-300">
               <Link to={createPageUrl("Dashboard")} className="flex items-center justify-center">
                 <img src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/697a78bf7c5bf12f7c176bb8/2f14534be_BIND.png" alt="Bind Logo" className="h-48 w-auto" />
               </Link>
@@ -117,32 +114,29 @@ export default function Layout({ children, currentPageName }) {
               </Button>
             </div>
 
-            <nav className="px-4 py-6 space-y-1">
+            <nav className="px-3 py-6 space-y-1">
               {navItems.map((item) =>
             <Link key={item.page} to={createPageUrl(item.page)} onClick={() => setSidebarOpen(false)}>
-                  <Button
-                variant="ghost"
-                className={cn(
-                  "w-full justify-start gap-3 text-slate-600 hover:text-slate-900 hover:bg-slate-100",
-                  currentPageName === item.page && "bg-slate-100 text-slate-900"
-                )}>
-
-                    <item.icon className="w-5 h-5" />
+                  <div className={cn(
+                    "flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-all duration-200 text-sm font-medium",
+                    currentPageName === item.page
+                      ? "bg-slate-800 text-white shadow-sm"
+                      : "text-slate-600 hover:bg-slate-200 hover:text-slate-900"
+                  )}>
+                    <item.icon className="w-4 h-4 shrink-0" />
                     {item.name}
-                  </Button>
+                  </div>
                 </Link>
             )}
             </nav>
 
-            <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-slate-200">
-              <Button
-              variant="ghost"
-              className="w-full justify-start gap-3 text-slate-600 hover:text-slate-900"
-              onClick={handleLogout}>
-
-                <LogOut className="w-5 h-5" />
+            <div className="absolute bottom-0 left-0 right-0 p-3 border-t border-slate-300">
+              <div
+                onClick={handleLogout}
+                className="flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer text-sm font-medium text-slate-600 hover:bg-slate-200 hover:text-slate-900 transition-all duration-200">
+                <LogOut className="w-4 h-4 shrink-0" />
                 Sair
-              </Button>
+              </div>
             </div>
           </aside>
         </div>
@@ -151,7 +145,7 @@ export default function Layout({ children, currentPageName }) {
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Mobile Header */}
-        <header className="lg:hidden bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between sticky top-0 z-40">
+        <header className="lg:hidden bg-[#dedede] border-b border-slate-300 px-4 py-3 flex items-center justify-between sticky top-0 z-40">
           <Button variant="ghost" size="icon" onClick={() => setSidebarOpen(true)}>
             <Menu className="w-5 h-5" />
           </Button>
@@ -159,8 +153,10 @@ export default function Layout({ children, currentPageName }) {
           <div className="w-9" />
         </header>
 
-        <main className="flex-1">
-          {children}
+        <main className="flex-1 p-4 lg:p-6">
+          <div className="bg-white rounded-3xl min-h-full p-6 shadow-sm">
+            {children}
+          </div>
         </main>
       </div>
     </div>);

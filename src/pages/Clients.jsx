@@ -63,15 +63,15 @@ export default function Clients() {
   );
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <div className="bg-zinc-100 mx-auto px-4 py-8 max-w-[1400px] sm:px-6 lg:px-8">
+    <div className="min-h-screen">
+      <div className="mx-auto max-w-[1400px]">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
           <div>
             <h1 className="text-2xl font-semibold text-slate-900">Clientes</h1>
             <p className="text-slate-500 mt-1">{clients.length} clientes cadastrados</p>
           </div>
-          <Button onClick={() => setShowForm(true)} className="bg-zinc-500 text-primary-foreground px-4 py-2 text-sm font-medium rounded-md inline-flex items-center justify-center whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 shadow hover:bg-primary/90 h-9 gap-2">
+          <Button onClick={() => setShowForm(true)} className="gap-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white px-5">
             <Plus className="w-4 h-4" />
             Novo cliente
           </Button>
@@ -127,7 +127,7 @@ export default function Clients() {
                 filteredClients.map((client) =>
                 <TableRow key={client.id} className="hover:bg-slate-50">
                       <TableCell className="font-mono text-sm text-slate-700">{client.client_code || "—"}</TableCell>
-                      <TableCell className="bg-zinc-200 p-2 font-medium align-middle [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]">{client.name}</TableCell>
+                      <TableCell className="font-medium">{client.name}</TableCell>
                       <TableCell className="text-sm text-slate-600">{client.cpf || "—"}</TableCell>
                       <TableCell className="text-sm text-slate-600">{client.email || "—"}</TableCell>
                       <TableCell className="text-sm text-slate-600">{client.phone || "—"}</TableCell>
