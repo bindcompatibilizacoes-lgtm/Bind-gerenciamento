@@ -314,7 +314,8 @@ export default function FinancialPage() {
 
 
   return (
-    <div className="space-y-8">
+    <div className="min-h-screen">
+      <div className="max-w-7xl mx-auto space-y-8">
         {/* Header */}
          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
            <div>
@@ -1108,7 +1109,8 @@ export default function FinancialPage() {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+
         </div>
-      </div>
-  );
-}
+         </div>
+         );
+         }

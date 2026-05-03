@@ -132,7 +132,8 @@ export default function Professionals() {
   );
 
   return (
-    <>
+    <div className="min-h-screen">
+      <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
           <div>
@@ -319,6 +320,7 @@ export default function Professionals() {
             })}
           </div>
         )}
+      </div>
 
       {/* Create Dialog */}
       <Dialog open={showForm} onOpenChange={setShowForm}>
@@ -369,6 +371,6 @@ export default function Professionals() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </>
+    </div>
   );
 }
