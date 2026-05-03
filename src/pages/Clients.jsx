@@ -3,6 +3,7 @@ import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Plus, Search, Pencil, Trash2 } from "lucide-react";
@@ -23,6 +24,8 @@ export default function Clients() {
   const [showForm, setShowForm] = useState(false);
   const [editingClient, setEditingClient] = useState(null);
   const [deletingClient, setDeletingClient] = useState(null);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("-client_code");
   const queryClient = useQueryClient();
@@ -56,6 +59,27 @@ export default function Clients() {
     }
   });
 
+  const bulkDeleteMutation = useMutation({
+    mutationFn: (ids) => Promise.all(ids.map(id => base44.entities.Client.delete(id))),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['clients'] });
+      setSelectedIds([]);
+      setShowBulkDeleteDialog(false);
+    }
+  });
+
+  const toggleSelect = (id) => {
+    setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]);
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedIds.length === filteredClients.length) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(filteredClients.map(c => c.id));
+    }
+  };
+
   const filteredClients = clients.filter((client) =>
   client.name?.toLowerCase().includes(search.toLowerCase()) ||
   client.email?.toLowerCase().includes(search.toLowerCase()) ||
@@ -71,10 +95,22 @@ export default function Clients() {
             <h1 className="text-2xl font-semibold text-slate-900">Clientes</h1>
             <p className="text-slate-500 mt-1">{clients.length} clientes cadastrados</p>
           </div>
-          <Button onClick={() => setShowForm(true)} className="bg-zinc-500 text-primary-foreground px-4 py-2 text-sm font-medium rounded-md inline-flex items-center justify-center whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 shadow hover:bg-primary/90 h-9 gap-2">
-            <Plus className="w-4 h-4" />
-            Novo cliente
-          </Button>
+          <div className="flex gap-2">
+            {selectedIds.length > 0 && (
+              <Button
+                variant="destructive"
+                className="gap-2"
+                onClick={() => setShowBulkDeleteDialog(true)}
+              >
+                <Trash2 className="w-4 h-4" />
+                Excluir selecionados ({selectedIds.length})
+              </Button>
+            )}
+            <Button onClick={() => setShowForm(true)} className="bg-zinc-500 text-primary-foreground px-4 py-2 text-sm font-medium rounded-md inline-flex items-center justify-center whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 shadow hover:bg-primary/90 h-9 gap-2">
+              <Plus className="w-4 h-4" />
+              Novo cliente
+            </Button>
+          </div>
         </div>
 
         {/* Search and Sort */}
@@ -107,6 +143,12 @@ export default function Clients() {
             <Table>
               <TableHeader>
                 <TableRow className="bg-slate-50">
+                  <TableHead className="w-10">
+                    <Checkbox
+                      checked={filteredClients.length > 0 && selectedIds.length === filteredClients.length}
+                      onCheckedChange={toggleSelectAll}
+                    />
+                  </TableHead>
                   <TableHead className="font-semibold">Código</TableHead>
                   <TableHead className="font-semibold">Nome</TableHead>
                   <TableHead className="font-semibold">CPF</TableHead>
@@ -119,13 +161,19 @@ export default function Clients() {
               <TableBody>
                 {filteredClients.length === 0 ?
                 <TableRow>
-                    <TableCell colSpan={7} className="text-center py-8 text-slate-500">
+                    <TableCell colSpan={8} className="text-center py-8 text-slate-500">
                       Nenhum cliente encontrado
                     </TableCell>
                   </TableRow> :
 
                 filteredClients.map((client) =>
-                <TableRow key={client.id} className="hover:bg-slate-50">
+                <TableRow key={client.id} className={`hover:bg-slate-50 ${selectedIds.includes(client.id) ? "bg-blue-50" : ""}`}>
+                      <TableCell>
+                        <Checkbox
+                          checked={selectedIds.includes(client.id)}
+                          onCheckedChange={() => toggleSelect(client.id)}
+                        />
+                      </TableCell>
                       <TableCell className="font-mono text-sm text-slate-700">{client.client_code || "—"}</TableCell>
                       <TableCell className="bg-zinc-200 p-2 font-medium align-middle [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]">{client.name}</TableCell>
                       <TableCell className="text-sm text-slate-600">{client.cpf || "—"}</TableCell>
@@ -204,8 +252,27 @@ export default function Clients() {
             <AlertDialogAction
               className="bg-red-600 hover:bg-red-700"
               onClick={() => deleteMutation.mutate(deletingClient.id)}>
-
               Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Bulk Delete Confirmation */}
+      <AlertDialog open={showBulkDeleteDialog} onOpenChange={setShowBulkDeleteDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir clientes selecionados</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir {selectedIds.length} cliente(s) selecionado(s)? Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-red-600 hover:bg-red-700"
+              onClick={() => bulkDeleteMutation.mutate(selectedIds)}>
+              Excluir todos
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
