@@ -92,7 +92,7 @@ export default function Clients() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
           <div>
-            <h1 className="text-2xl font-semibold text-slate-900">Clientes</h1>
+            <h1 className="text-2xl font-semibold text-slate-900">CRM</h1>
             <p className="text-slate-500 mt-1">{clients.length} clientes cadastrados</p>
           </div>
           <div className="flex gap-2">
