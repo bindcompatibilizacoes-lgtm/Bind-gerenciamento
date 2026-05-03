@@ -8,6 +8,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Plus, Search, Users, TrendingUp, DollarSign, AlertCircle } from "lucide-react";
 import LeadForm from "@/components/leads/LeadForm";
 import LeadKanbanCard from "@/components/leads/LeadKanbanCard";
+import { generateNextClientCode } from "@/lib/generateClientCode";
 
 const STAGES = [
   { key: "novo", label: "Novo Lead", color: "bg-slate-100 border-slate-300", header: "bg-slate-200 text-slate-700" },
@@ -36,12 +37,16 @@ export default function Leads() {
   });
 
   const convertToCrmMutation = useMutation({
-    mutationFn: (lead) => base44.entities.Client.create({
-      name: lead.name,
-      email: lead.email,
-      phone: lead.phone,
-      notes: lead.notes ? `Lead convertido.\n${lead.notes}` : "Lead convertido."
-    }),
+    mutationFn: async (lead) => {
+      const client_code = await generateNextClientCode();
+      return base44.entities.Client.create({
+        client_code,
+        name: lead.name,
+        email: lead.email,
+        phone: lead.phone,
+        notes: lead.notes ? `Lead convertido.\n${lead.notes}` : "Lead convertido."
+      });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries(["clients"]);
     }

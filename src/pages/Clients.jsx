@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Plus, Search, Pencil, Trash2 } from "lucide-react";
 import SortSelect from "@/components/ui/sort-select";
 import ClientForm from "@/components/forms/ClientForm";
+import { generateNextClientCode } from "@/lib/generateClientCode";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -36,7 +37,12 @@ export default function Clients() {
   });
 
   const createMutation = useMutation({
-    mutationFn: (data) => base44.entities.Client.create(data),
+    mutationFn: async (data) => {
+      if (!data.client_code) {
+        data.client_code = await generateNextClientCode();
+      }
+      return base44.entities.Client.create(data);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['clients'] });
       setShowForm(false);
