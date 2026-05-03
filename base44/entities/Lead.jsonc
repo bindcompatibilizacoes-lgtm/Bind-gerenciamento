@@ -1,0 +1,78 @@
+{
+  "name": "Lead",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Nome do lead / contato"
+    },
+    "company": {
+      "type": "string",
+      "description": "Empresa ou projeto"
+    },
+    "email": {
+      "type": "string",
+      "description": "Email do lead"
+    },
+    "phone": {
+      "type": "string",
+      "description": "Telefone do lead"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "indicacao",
+        "instagram",
+        "site",
+        "linkedin",
+        "evento",
+        "outro"
+      ],
+      "description": "Origem do lead"
+    },
+    "stage": {
+      "type": "string",
+      "enum": [
+        "novo",
+        "contato_feito",
+        "proposta_enviada",
+        "negociacao",
+        "convertido",
+        "perdido"
+      ],
+      "default": "novo",
+      "description": "Etapa no funil de vendas"
+    },
+    "estimated_value": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Valor estimado do projeto (R$)"
+    },
+    "responsible": {
+      "type": "string",
+      "description": "Respons\u00e1vel pelo lead"
+    },
+    "next_action": {
+      "type": "string",
+      "description": "Pr\u00f3xima a\u00e7\u00e3o a ser tomada"
+    },
+    "next_action_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Data da pr\u00f3xima a\u00e7\u00e3o"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Observa\u00e7\u00f5es e hist\u00f3rico"
+    },
+    "lost_reason": {
+      "type": "string",
+      "description": "Motivo da perda (se aplic\u00e1vel)"
+    }
+  },
+  "required": [
+    "name"
+  ]
+}

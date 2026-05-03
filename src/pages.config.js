@@ -60,6 +60,7 @@ import UserManagement from './pages/UserManagement';
 import PartnerCompanies from './pages/PartnerCompanies';
 import Financial from './pages/Financial';
 import Projects from './pages/Projects';
+import Leads from './pages/Leads';
 import __Layout from './Layout.jsx';
 
 
@@ -77,6 +78,7 @@ export const PAGES = {
     "PartnerCompanies": PartnerCompanies,
     "Financial": Financial,
     "Projects": Projects,
+    "Leads": Leads,
 }
 
 export const pagesConfig = {
