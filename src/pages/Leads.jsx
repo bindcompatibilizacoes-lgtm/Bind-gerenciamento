@@ -35,9 +35,27 @@ export default function Leads() {
     onSuccess: () => { queryClient.invalidateQueries(["leads"]); setShowForm(false); }
   });
 
+  const convertToCrmMutation = useMutation({
+    mutationFn: (lead) => base44.entities.Client.create({
+      name: lead.name,
+      email: lead.email,
+      phone: lead.phone,
+      notes: lead.notes ? `Lead convertido.\n${lead.notes}` : "Lead convertido."
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries(["clients"]);
+    }
+  });
+
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }) => base44.entities.Lead.update(id, data),
-    onSuccess: () => { queryClient.invalidateQueries(["leads"]); setEditingLead(null); }
+    mutationFn: ({ id, data }) => base44.entities.Lead.update(id, data).then(res => ({ res, data })),
+    onSuccess: ({ data }, variables) => {
+      queryClient.invalidateQueries(["leads"]);
+      setEditingLead(null);
+      if (data.stage === "convertido" && variables.previousStage !== "convertido") {
+        convertToCrmMutation.mutate(data);
+      }
+    }
   });
 
   const deleteMutation = useMutation({
@@ -67,7 +85,10 @@ export default function Leads() {
   ).length;
 
   const handleStageChange = (lead, newStage) => {
-    updateMutation.mutate({ id: lead.id, data: { stage: newStage } });
+    updateMutation.mutate({ id: lead.id, data: { stage: newStage }, previousStage: lead.stage });
+    if (newStage === "convertido" && lead.stage !== "convertido") {
+      convertToCrmMutation.mutate(lead);
+    }
   };
 
   return (
@@ -184,7 +205,7 @@ export default function Leads() {
           </DialogHeader>
           <LeadForm
             lead={editingLead}
-            onSubmit={d => updateMutation.mutate({ id: editingLead.id, data: d })}
+            onSubmit={d => updateMutation.mutate({ id: editingLead.id, data: d, previousStage: editingLead.stage })}
             onCancel={() => setEditingLead(null)}
           />
         </DialogContent>
