@@ -194,16 +194,16 @@ export default function Dashboard() {
     : projects;
 
   return (
-    <div className="min-h-screen">
-      <div className="mx-auto max-w-7xl">
+    <div className="min-h-screen bg-slate-50">
+      <div className="bg-[#e6e6e6] mx-auto px-4 py-8 max-w-7xl sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">Início</h1>
-            <p className="text-slate-400 mt-1 text-sm">Visão geral dos seus projetos</p>
+            <h1 className="text-2xl font-semibold text-slate-900">Início</h1>
+            <p className="text-slate-500 mt-1">Visão geral dos seus projetos</p>
           </div>
           {isDiretoria && (
-            <Button onClick={() => setShowProjectForm(true)} className="gap-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white px-5">
+            <Button onClick={() => setShowProjectForm(true)} className="gap-2">
               <Plus className="w-4 h-4" />
               Novo projeto
             </Button>
@@ -213,7 +213,7 @@ export default function Dashboard() {
 
 
         {/* Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           <StatsCard
             title="Total de clientes"
             value={clients.length}
@@ -261,36 +261,36 @@ export default function Dashboard() {
         {isDiretoria && <ProjectDistributionChart projects={projects} clients={clients} />}
         
         {/* Projetos e Disciplinas por Status */}
-        <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {Object.entries(projectsByStatus).map(([status, statusProjects]) => {
             const totalDisciplines = statusProjects.reduce((sum, p) => sum + p.disciplines.length, 0);
             
             return (
-              <div key={status} className="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+              <Card key={status} className="p-4">
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="font-semibold text-slate-900">{statusLabels[status]}</h3>
-                  <Badge className={statusColors[status] + " rounded-full px-2.5 py-0.5 text-xs font-semibold border-0"}>
+                  <Badge className={statusColors[status]}>
                     {totalDisciplines}
                   </Badge>
                 </div>
                 {statusProjects.length > 0 ? (
-                  <div className="space-y-2 max-h-64 overflow-y-auto">
+                  <div className="space-y-3 max-h-64 overflow-y-auto">
                     {statusProjects.map(project => {
                       const clientCode = getClientCode(project.clientId);
                       return (
-                        <div key={project.id} className="bg-white border border-slate-200 rounded-xl p-3">
+                        <div key={project.id} className="bg-slate-50 rounded p-2">
                           <p className="font-medium text-slate-900 text-sm mb-1">
-                            {clientCode && <span className="text-slate-400 mr-2 font-mono text-xs">#{clientCode}</span>}
+                            {clientCode && <span className="text-slate-600 mr-2">#{clientCode}</span>}
                             {project.name}
                           </p>
-                          <div className="space-y-1 ml-1">
+                          <div className="space-y-1 ml-2">
                             {project.disciplines.map((dp, idx) => (
                               <Link 
                                 key={idx}
                                 to={`${createPageUrl('ProjectWorkflow')}?project=${project.id}&discipline=${dp.discipline}`}
-                                className="block text-xs text-slate-500 hover:text-slate-800 hover:underline"
+                                className="block text-xs text-slate-600 hover:text-slate-900 hover:underline"
                               >
-                                · {disciplineLabels[dp.discipline] || dp.discipline}
+                                - {disciplineLabels[dp.discipline] || dp.discipline}
                               </Link>
                             ))}
                           </div>
@@ -299,9 +299,9 @@ export default function Dashboard() {
                     })}
                   </div>
                 ) : (
-                  <p className="text-sm text-slate-400">Nenhum projeto</p>
+                  <p className="text-sm text-slate-500">Nenhum projeto</p>
                 )}
-              </div>
+              </Card>
             );
           })}
         </div>

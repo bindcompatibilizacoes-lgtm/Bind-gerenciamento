@@ -11,13 +11,13 @@ export default function StatsCard({ title, value, subtitle, icon: Icon, trend, c
   };
 
   return (
-    <div className="bg-slate-50 border border-slate-200 text-card-foreground p-6 rounded-2xl hover:shadow-md transition-all duration-300">
+    <Card className="bg-zinc-100 text-card-foreground p-6 rounded-xl border-0 shadow-sm hover:shadow-md transition-all duration-300">
       <div className="flex items-start justify-between">
         <div className="space-y-1">
           <p className="text-sm font-medium text-slate-500">{title}</p>
-          <p className="text-slate-900 text-3xl font-bold tracking-tight">{value}</p>
+          <p className="text-zinc-600 text-3xl font-semibold tracking-tight">{value}</p>
           {subtitle &&
-          <p className="text-sm text-slate-400">{subtitle}</p>
+          <p className="text-sm text-slate-500">{subtitle}</p>
           }
           {trend &&
           <p className={cn(
@@ -30,10 +30,10 @@ export default function StatsCard({ title, value, subtitle, icon: Icon, trend, c
         </div>
         {Icon &&
         <div className={cn("p-3 rounded-xl", colorVariants[color])}>
-            <Icon className="w-5 h-5" />
+            <Icon className="bg-slate-950 text-slate-950 lucide lucide-users w-5 h-5" />
           </div>
         }
       </div>
-    </div>);
+    </Card>);
 
 }
