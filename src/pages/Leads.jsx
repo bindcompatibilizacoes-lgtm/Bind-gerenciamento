@@ -5,9 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { Plus, Search, Users, TrendingUp, DollarSign, AlertCircle } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Plus, Search, Users, TrendingUp, DollarSign, AlertCircle, TableIcon } from "lucide-react";
 import LeadForm from "@/components/leads/LeadForm";
 import LeadKanbanCard from "@/components/leads/LeadKanbanCard";
+import ConvertedLeadsTable from "@/components/leads/ConvertedLeadsTable";
 import { generateNextClientCode } from "@/lib/generateClientCode";
 
 const STAGES = [
@@ -39,6 +41,12 @@ export default function Leads() {
   const convertToCrmMutation = useMutation({
     mutationFn: async (lead) => {
       const client_code = await generateNextClientCode();
+      const today = new Date().toISOString().split("T")[0];
+      // Salva data de conversão e valor fechado no lead
+      await base44.entities.Lead.update(lead.id, {
+        conversion_date: today,
+        closed_value: lead.closed_value || lead.estimated_value || null
+      });
       return base44.entities.Client.create({
         client_code,
         name: lead.name,
@@ -48,6 +56,7 @@ export default function Leads() {
       });
     },
     onSuccess: () => {
+      queryClient.invalidateQueries(["leads"]);
       queryClient.invalidateQueries(["clients"]);
     }
   });
@@ -140,57 +149,74 @@ export default function Leads() {
         </div>
       </div>
 
-      {/* Search */}
-      <div className="relative mb-6 max-w-sm">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-        <Input
-          placeholder="Buscar lead..."
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          className="pl-9"
-        />
-      </div>
+      <Tabs defaultValue="kanban">
+        <TabsList className="mb-4">
+          <TabsTrigger value="kanban" className="gap-2">
+            <TrendingUp className="w-4 h-4" /> Pipeline
+          </TabsTrigger>
+          <TabsTrigger value="convertidos" className="gap-2">
+            <TableIcon className="w-4 h-4" /> Convertidos
+          </TabsTrigger>
+        </TabsList>
 
-      {/* Kanban */}
-      <div className="flex gap-4 overflow-x-auto pb-4">
-        {STAGES.map(stage => {
-          const stageLeads = getByStage(stage.key);
-          const stageValue = stageLeads.reduce((s, l) => s + (l.estimated_value || 0), 0);
-          return (
-            <div key={stage.key} className={`flex-shrink-0 w-64 rounded-xl border-2 ${stage.color}`}>
-              <div className={`rounded-t-lg px-3 py-2 ${stage.header}`}>
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-sm">{stage.label}</span>
-                  <span className="bg-white/60 text-xs font-bold px-2 py-0.5 rounded-full">
-                    {stageLeads.length}
-                  </span>
+        <TabsContent value="kanban">
+          {/* Search */}
+          <div className="relative mb-6 max-w-sm">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Input
+              placeholder="Buscar lead..."
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+
+          {/* Kanban */}
+          <div className="flex gap-4 overflow-x-auto pb-4">
+            {STAGES.map(stage => {
+              const stageLeads = getByStage(stage.key);
+              const stageValue = stageLeads.reduce((s, l) => s + (l.estimated_value || 0), 0);
+              return (
+                <div key={stage.key} className={`flex-shrink-0 w-64 rounded-xl border-2 ${stage.color}`}>
+                  <div className={`rounded-t-lg px-3 py-2 ${stage.header}`}>
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-sm">{stage.label}</span>
+                      <span className="bg-white/60 text-xs font-bold px-2 py-0.5 rounded-full">
+                        {stageLeads.length}
+                      </span>
+                    </div>
+                    {stageValue > 0 && (
+                      <p className="text-xs mt-0.5 opacity-80">
+                        R$ {stageValue.toLocaleString("pt-BR", { minimumFractionDigits: 0 })}
+                      </p>
+                    )}
+                  </div>
+                  <div className="p-2 space-y-2 min-h-[120px] max-h-[calc(100vh-380px)] overflow-y-auto">
+                    {stageLeads.length === 0 ? (
+                      <p className="text-xs text-slate-400 text-center py-4">Nenhum lead aqui</p>
+                    ) : (
+                      stageLeads.map(lead => (
+                        <LeadKanbanCard
+                          key={lead.id}
+                          lead={lead}
+                          stages={STAGES}
+                          onEdit={setEditingLead}
+                          onDelete={setDeletingLead}
+                          onStageChange={handleStageChange}
+                        />
+                      ))
+                    )}
+                  </div>
                 </div>
-                {stageValue > 0 && (
-                  <p className="text-xs mt-0.5 opacity-80">
-                    R$ {stageValue.toLocaleString("pt-BR", { minimumFractionDigits: 0 })}
-                  </p>
-                )}
-              </div>
-              <div className="p-2 space-y-2 min-h-[120px] max-h-[calc(100vh-380px)] overflow-y-auto">
-                {stageLeads.length === 0 ? (
-                  <p className="text-xs text-slate-400 text-center py-4">Nenhum lead aqui</p>
-                ) : (
-                  stageLeads.map(lead => (
-                    <LeadKanbanCard
-                      key={lead.id}
-                      lead={lead}
-                      stages={STAGES}
-                      onEdit={setEditingLead}
-                      onDelete={setDeletingLead}
-                      onStageChange={handleStageChange}
-                    />
-                  ))
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+              );
+            })}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="convertidos">
+          <ConvertedLeadsTable leads={leads} />
+        </TabsContent>
+      </Tabs>
 
       {/* Create Dialog */}
       <Dialog open={showForm} onOpenChange={setShowForm}>
