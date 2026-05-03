@@ -300,7 +300,7 @@ export default function Projects() {
                             to={createPageUrl("ProjectDetails") + `?id=${project.id}`}
                             className="text-blue-600 hover:text-blue-800 hover:underline"
                           >
-                            {getClientName(project.client_id)}
+                            {project.name}
                           </Link>
                         </TableCell>
                         <TableCell className="text-sm">
