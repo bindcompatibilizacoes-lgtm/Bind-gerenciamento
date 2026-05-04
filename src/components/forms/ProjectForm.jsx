@@ -90,6 +90,7 @@ export default function ProjectForm({ project, clients, professionals, partnerCo
   const [hasTechnicalRegistration, setHasTechnicalRegistration] = useState(
     !!(project?.technical_registrations?.length)
   );
+  const [hasInvoiceCost, setHasInvoiceCost] = useState(!!(project?.has_invoice_cost));
 
   // Buscar pagamentos e projetos para calcular valor recebido de empresa parceira
   const { data: payments = [] } = useQuery({
@@ -145,13 +146,15 @@ export default function ProjectForm({ project, clients, professionals, partnerCo
     const technicalRegistrationsCost = formData.technical_registrations.reduce(
       (sum, r) => sum + (Number(r.value) || 0), 0
     );
+    const invoiceCost = hasInvoiceCost ? (Number(formData.project_value) || 0) * 0.065 : 0;
 
     onSubmit({
       ...formData,
       discipline_professionals: processedDisciplineProfessionals,
       technical_registrations: hasTechnicalRegistration ? formData.technical_registrations : [],
+      has_invoice_cost: hasInvoiceCost,
       project_value: formData.project_value ? Number(formData.project_value) : null,
-      professional_cost: totalProfessionalCost + technicalRegistrationsCost,
+      professional_cost: totalProfessionalCost + technicalRegistrationsCost + invoiceCost,
       paid_to_professional: totalPaidAmount,
       received_from_client: Number(formData.received_from_client)
     });
@@ -527,6 +530,25 @@ export default function ProjectForm({ project, clients, professionals, partnerCo
           )}
         </div>
 
+        {/* Custo de Nota Fiscal */}
+        <div className="space-y-3 p-4 bg-purple-50 rounded-lg border border-purple-200">
+          <div className="flex items-center space-x-2">
+            <Checkbox
+              id="hasInvoiceCost"
+              checked={hasInvoiceCost}
+              onCheckedChange={(checked) => setHasInvoiceCost(checked)}
+            />
+            <Label htmlFor="hasInvoiceCost" className="text-sm font-medium cursor-pointer text-purple-900">
+              Possui custo de Nota Fiscal (6,5% do valor do projeto)
+            </Label>
+          </div>
+          {hasInvoiceCost && formData.project_value && (
+            <p className="text-xs text-purple-700 ml-6">
+              Custo de NF: <strong>R$ {((Number(formData.project_value) || 0) * 0.065).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong>
+            </p>
+          )}
+        </div>
+
         <div className="space-y-2">
           <Label htmlFor="status">Status</Label>
           <div className="flex flex-wrap gap-2">
@@ -576,7 +598,8 @@ export default function ProjectForm({ project, clients, professionals, partnerCo
                 const techCost = formData.technical_registrations.reduce((sum, r) =>
                   sum + (Number(r.value) || 0), 0);
                 const projectValue = Number(formData.project_value) || 0;
-                const margin = projectValue - totalCost - techCost;
+                const invoiceCost = hasInvoiceCost ? projectValue * 0.065 : 0;
+                const margin = projectValue - totalCost - techCost - invoiceCost;
                 return margin.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
               })()}
               disabled

@@ -64,6 +64,11 @@
         }
       }
     },
+    "has_invoice_cost": {
+      "type": "boolean",
+      "default": false,
+      "description": "Se o projeto possui custo de nota fiscal (6,5% do valor)"
+    },
     "status": {
       "type": "string",
       "enum": [
