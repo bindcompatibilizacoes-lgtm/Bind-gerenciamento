@@ -80,28 +80,13 @@ export default function PartnerCompanies() {
 
   const createPaymentMutation = useMutation({
     mutationFn: async (data) => {
-      // Cria registro na tabela PartnerCompanyPayment
       await base44.entities.PartnerCompanyPayment.create({
         ...data,
         partner_company_id: showPaymentDialog.id
       });
-
-      // Cria UM único registro Payment com o valor total, SEM vinculação a projeto específico
-      await base44.entities.Payment.create({
-        type: "received_from_client",
-        project_id: projects[0]?.id, // Projeto padrão (pode ser null)
-        client_id: null,
-        partner_company_id: showPaymentDialog.id,
-        amount: data.amount,
-        payment_date: data.payment_date,
-        payment_method: data.payment_method,
-        notes: data.notes || "Pagamento de empresa parceira"
-      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['partnerCompanyPayments'] });
-      queryClient.invalidateQueries({ queryKey: ['payments'] });
-      queryClient.invalidateQueries({ queryKey: ['projects'] });
       setShowPaymentDialog(null);
     }
   });
@@ -153,41 +138,17 @@ export default function PartnerCompanies() {
   const getCompanyAmountOwed = (companyId) => {
     const linkedProjects = getCompanyLinkedProjects(companyId);
     if (linkedProjects.length === 0) return 0;
-    
-    // Total a receber: soma dos valores dos projetos
     const totalProjectValues = linkedProjects.reduce((sum, p) => sum + (p.project_value || 0), 0);
-    
-    // Total já recebido: soma dos pagamentos registrados (PartnerCompanyPayment + Payment direto)
-    const partnerPaymentHistory = partnerPayments.filter(p => p.partner_company_id === companyId);
-    const directPayments = payments.filter(p => 
-      p.type === 'received_from_client' && p.partner_company_id === companyId
-    );
-    const totalReceived = 
-      partnerPaymentHistory.reduce((sum, p) => sum + (p.amount || 0), 0) +
-      directPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
-    
-    // Restante = Total a receber - Total já recebido
+    const totalReceived = partnerPayments
+      .filter(p => p.partner_company_id === companyId)
+      .reduce((sum, p) => sum + (p.amount || 0), 0);
     return Math.max(0, totalProjectValues - totalReceived);
   };
 
   const getCompanyPaymentHistory = (companyId) => {
-    // Combina pagamentos de PartnerCompanyPayment e Payment (registrados no Financeiro)
-    const partnerPaymentHistory = partnerPayments.filter(p => p.partner_company_id === companyId);
-    const directPayments = payments.filter(p => 
-      p.type === 'received_from_client' && 
-      p.partner_company_id === companyId
-    ).map(p => ({
-      id: p.id,
-      partner_company_id: companyId,
-      amount: p.amount,
-      payment_date: p.payment_date,
-      payment_method: p.payment_method,
-      notes: p.notes
-    }));
-    
-    return [...partnerPaymentHistory, ...directPayments].sort((a, b) => 
-      new Date(b.payment_date) - new Date(a.payment_date)
-    );
+    return partnerPayments
+      .filter(p => p.partner_company_id === companyId)
+      .sort((a, b) => new Date(b.payment_date) - new Date(a.payment_date));
   };
 
   return (
