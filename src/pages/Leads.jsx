@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Plus, Search, Users, TrendingUp, DollarSign, AlertCircle, TableIcon } from "lucide-react";
 import LeadForm from "@/components/leads/LeadForm";
 import LeadKanbanCard from "@/components/leads/LeadKanbanCard";
+import ConvertedLeadCard from "@/components/leads/ConvertedLeadCard";
 import ConvertedLeadsTable from "@/components/leads/ConvertedLeadsTable";
 import { generateNextClientCode } from "@/lib/generateClientCode";
 
@@ -216,6 +217,28 @@ export default function Leads() {
                 </div>
               );
             })}
+
+            {/* Convertido Column */}
+            {converted > 0 && (
+              <div className="flex-shrink-0 w-64 rounded-xl border-2 bg-green-50 border-green-200">
+                <div className="rounded-t-lg px-3 py-2 bg-green-100 text-green-700">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-sm">Convertido ✓</span>
+                    <span className="bg-white/60 text-xs font-bold px-2 py-0.5 rounded-full">
+                      {converted}
+                    </span>
+                  </div>
+                  <p className="text-xs mt-0.5 opacity-80">
+                    R$ {filtered.filter(l => l.stage === "convertido").reduce((s, l) => s + (l.closed_value || l.estimated_value || 0), 0).toLocaleString("pt-BR", { minimumFractionDigits: 0 })}
+                  </p>
+                </div>
+                <div className="p-2 space-y-2 min-h-[120px] max-h-[calc(100vh-380px)] overflow-y-auto">
+                  {filtered.filter(l => l.stage === "convertido").map(lead => (
+                    <ConvertedLeadCard key={lead.id} lead={lead} />
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </TabsContent>
 
