@@ -43,17 +43,15 @@ export default function TransactionsPanel({
 
   // Unify all transactions: Payment records + PartnerCompanyPayments
   const allTransactions = useMemo(() => {
-    const existingProjectIds = new Set(projects.map(p => p.id));
-    const partnerCompanyProjectIds = new Set(
-      projects.filter(p => p.partner_company_id).map(p => p.id)
-    );
+    const projectMap = Object.fromEntries(projects.map(p => [p.id, p]));
     const fromPayments = payments.filter(p => {
-      // Exclude if linked to a partner_company directly
-      if (p.type === "received_from_client" && p.partner_company_id) return false;
-      // Exclude if project belongs to a partner company
-      if (p.type === "received_from_client" && partnerCompanyProjectIds.has(p.project_id)) return false;
-      // Exclude received_from_client payments with no valid project (orphaned/deleted project)
-      if (p.type === "received_from_client" && !existingProjectIds.has(p.project_id)) return false;
+      if (p.type !== "received_from_client") return true;
+      // Must have a partner_company_id OR belong to a direct-client project
+      if (p.partner_company_id) return false; // already in PartnerCompanyPayments
+      const project = projectMap[p.project_id];
+      if (!project) return false; // orphaned / deleted project
+      if (project.partner_company_id) return false; // partner project, covered by PartnerCompanyPayments
+      if (!project.client_id) return false; // no client = not a direct client payment
       return true;
     }).map(p => ({
       id: p.id,
