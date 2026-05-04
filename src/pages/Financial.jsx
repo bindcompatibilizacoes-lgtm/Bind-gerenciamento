@@ -7,11 +7,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Pencil, Trash2, ArrowDownCircle, ArrowUpCircle, DollarSign, ChevronRight, FileText, Download, Calendar, TrendingUp, Wallet, CheckCircle2 } from "lucide-react";
+import { Plus, Pencil, Trash2, ArrowDownCircle, ArrowUpCircle, DollarSign, ChevronRight, FileText, Download, Calendar, TrendingUp, Wallet, CheckCircle2, AlertTriangle } from "lucide-react";
 import { createPageUrl } from "@/utils";
 import PaymentForm from "../components/forms/PaymentForm";
 import MonthlyExpenseForm from "../components/forms/MonthlyExpenseForm";
 import ExpensePaymentForm from "../components/forms/ExpensePaymentForm";
+import OverdueProjects from "../components/financial/OverdueProjects";
 
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -398,13 +399,27 @@ export default function FinancialPage() {
         </div>
 
         {/* Tabs */}
-         <Tabs defaultValue="transactions" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-4">
+         <Tabs defaultValue="overdue" className="space-y-6">
+            <TabsList className="grid w-full grid-cols-5">
+              <TabsTrigger value="overdue" className="flex items-center gap-1">
+                <AlertTriangle className="w-3 h-3" />
+                Em Atraso
+              </TabsTrigger>
               <TabsTrigger value="transactions">Transações</TabsTrigger>
               <TabsTrigger value="expenses">Gastos Mensais</TabsTrigger>
               <TabsTrigger value="expense-payments">Pagamentos de Gastos</TabsTrigger>
               <TabsTrigger value="distribution">Distribuição</TabsTrigger>
             </TabsList>
+
+          <TabsContent value="overdue">
+            <OverdueProjects
+              projects={projects}
+              payments={payments}
+              partnerCompanyPayments={partnerCompanyPayments}
+              clients={clients}
+              partnerCompanies={partnerCompanies}
+            />
+          </TabsContent>
 
           <TabsContent value="transactions" className="space-y-6">
             <div className="flex justify-end">
