@@ -92,10 +92,10 @@ export default function ProjectForm({ project, clients, professionals, partnerCo
   );
   const [hasInvoiceCost, setHasInvoiceCost] = useState(!!(project?.has_invoice_cost));
 
-  // Buscar pagamentos e projetos para calcular valor recebido de empresa parceira
-  const { data: payments = [] } = useQuery({
-    queryKey: ['payments'],
-    queryFn: () => base44.entities.Payment.list(),
+  // Buscar pagamentos de empresa parceira e projetos vinculados
+  const { data: partnerPayments = [] } = useQuery({
+    queryKey: ['partnerCompanyPayments', formData.partner_company_id],
+    queryFn: () => base44.entities.PartnerCompanyPayment.filter({ partner_company_id: formData.partner_company_id }),
     enabled: isPartnerProject && !!formData.partner_company_id
   });
 
@@ -107,25 +107,24 @@ export default function ProjectForm({ project, clients, professionals, partnerCo
 
   // Calcular valor recebido automaticamente para projetos de empresa parceira
   useEffect(() => {
-    if (isPartnerProject && formData.partner_company_id && payments.length > 0 && allProjects.length > 0) {
-      // Total recebido da empresa parceira
-      const totalReceived = payments
-        .filter(p => p.type === 'received_from_client' && p.partner_company_id === formData.partner_company_id)
-        .reduce((sum, p) => sum + (p.amount || 0), 0);
-      
+    if (isPartnerProject && formData.partner_company_id) {
+      // Total recebido da empresa parceira (via PartnerCompanyPayment)
+      const totalReceived = partnerPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
+
       // Projetos vinculados à mesma empresa parceira
       const linkedProjects = allProjects.filter(p => p.partner_company_id === formData.partner_company_id);
-      const projectCount = linkedProjects.length > 0 ? linkedProjects.length : 1;
-      
-      // Dividir igualmente
-      const valuePerProject = totalReceived / projectCount;
-      
+      // Se for projeto novo (sem id), conta os existentes + 1
+      const isNewProject = !project?.id;
+      const projectCount = isNewProject ? linkedProjects.length + 1 : (linkedProjects.length > 0 ? linkedProjects.length : 1);
+
+      const valuePerProject = projectCount > 0 ? totalReceived / projectCount : 0;
+
       setFormData(prev => ({
         ...prev,
         received_from_client: valuePerProject
       }));
     }
-  }, [isPartnerProject, formData.partner_company_id, payments, allProjects]);
+  }, [isPartnerProject, formData.partner_company_id, partnerPayments, allProjects]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
