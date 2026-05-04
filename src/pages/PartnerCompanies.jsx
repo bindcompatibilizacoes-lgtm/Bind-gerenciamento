@@ -7,7 +7,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Search, Pencil, Trash2, Building2, DollarSign, ChevronDown, ChevronUp } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, Building2, DollarSign, ChevronDown, ChevronUp, FileDown } from "lucide-react";
+import { jsPDF } from "jspdf";
 import PartnerCompanyForm from "@/components/forms/PartnerCompanyForm";
 import PartnerCompanyPaymentForm from "@/components/forms/PartnerCompanyPaymentForm";
 import SortSelect from "@/components/ui/sort-select";
@@ -149,6 +150,89 @@ export default function PartnerCompanies() {
     return partnerPayments
       .filter(p => p.partner_company_id === companyId)
       .sort((a, b) => new Date(b.payment_date) - new Date(a.payment_date));
+  };
+
+  const exportPaymentsPDF = (company) => {
+    const doc = new jsPDF();
+    const history = getCompanyPaymentHistory(company.id);
+    const linkedProjects = getCompanyLinkedProjects(company.id);
+    const totalPaid = history.reduce((sum, p) => sum + (p.amount || 0), 0);
+    const totalValue = linkedProjects.reduce((sum, p) => sum + (p.project_value || 0), 0);
+    const remaining = Math.max(0, totalValue - totalPaid);
+
+    const methodLabel = (m) => ({ transfer: 'Transferência', pix: 'PIX', cash: 'Dinheiro', check: 'Cheque', card: 'Cartão', boleto: 'Boleto' }[m] || m || '—');
+
+    doc.setFontSize(18);
+    doc.text(`Detalhes de Pagamentos`, 14, 20);
+    doc.setFontSize(13);
+    doc.text(company.name, 14, 30);
+    doc.setFontSize(10);
+    doc.setTextColor(100);
+    doc.text(`Gerado em: ${new Date().toLocaleDateString('pt-BR')}`, 14, 38);
+
+    // Summary
+    doc.setTextColor(0);
+    doc.setFontSize(11);
+    doc.text('Resumo', 14, 50);
+    doc.setFontSize(10);
+    doc.text(`Total Recebido: ${formatCurrency(totalPaid)}`, 14, 58);
+    doc.text(`Total dos Projetos: ${formatCurrency(totalValue)}`, 14, 65);
+    doc.text(`Restante: ${formatCurrency(remaining)}`, 14, 72);
+
+    // Payments table
+    doc.setFontSize(11);
+    doc.text('Pagamentos Recebidos', 14, 85);
+
+    let y = 93;
+    doc.setFontSize(9);
+    doc.setFillColor(240, 240, 240);
+    doc.rect(14, y - 5, 182, 8, 'F');
+    doc.setTextColor(0);
+    doc.text('Data', 16, y);
+    doc.text('Valor', 70, y);
+    doc.text('Método', 110, y);
+    doc.text('Observações', 150, y);
+    y += 8;
+
+    if (history.length === 0) {
+      doc.setTextColor(120);
+      doc.text('Nenhum pagamento registrado', 16, y);
+      y += 8;
+    } else {
+      history.forEach((payment, i) => {
+        if (y > 270) { doc.addPage(); y = 20; }
+        if (i % 2 === 0) {
+          doc.setFillColor(250, 250, 250);
+          doc.rect(14, y - 5, 182, 8, 'F');
+        }
+        doc.setTextColor(0);
+        doc.text(new Date(payment.payment_date).toLocaleDateString('pt-BR'), 16, y);
+        doc.text(formatCurrency(payment.amount), 70, y);
+        doc.text(methodLabel(payment.payment_method), 110, y);
+        doc.text(payment.notes ? payment.notes.substring(0, 30) : '—', 150, y);
+        y += 8;
+      });
+    }
+
+    // Distribution
+    if (linkedProjects.length > 0 && totalPaid > 0) {
+      y += 6;
+      if (y > 260) { doc.addPage(); y = 20; }
+      doc.setFontSize(11);
+      doc.setTextColor(0);
+      doc.text('Distribuição por Projeto', 14, y);
+      y += 8;
+      doc.setFontSize(9);
+      const amountPerProject = totalPaid / linkedProjects.length;
+      linkedProjects.forEach((project) => {
+        if (y > 270) { doc.addPage(); y = 20; }
+        doc.text(`• ${project.name}`, 16, y);
+        doc.text(formatCurrency(amountPerProject), 150, y);
+        y += 7;
+      });
+    }
+
+    doc.save(`pagamentos_${company.name.replace(/\s+/g, '_')}.pdf`);
   };
 
   return (
@@ -329,7 +413,20 @@ export default function PartnerCompanies() {
       <Dialog open={!!viewingPayments} onOpenChange={() => setViewingPayments(null)}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Detalhes - {viewingPayments?.name}</DialogTitle>
+            <div className="flex items-center justify-between">
+              <DialogTitle>Detalhes - {viewingPayments?.name}</DialogTitle>
+              {viewingPayments && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-2 mr-6"
+                  onClick={() => exportPaymentsPDF(viewingPayments)}
+                >
+                  <FileDown className="w-4 h-4" />
+                  Exportar PDF
+                </Button>
+              )}
+            </div>
           </DialogHeader>
           {viewingPayments && (
             <div className="space-y-6">
