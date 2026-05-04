@@ -22,6 +22,18 @@ const paymentTypes = [
   { value: "extra_expenses", label: "Pagamento de Gastos Extras" },
 ];
 
+const disciplineOptions = [
+  { value: "arquitetura", label: "Arquitetura" },
+  { value: "eletrico", label: "Elétrico" },
+  { value: "hidrossanitario", label: "Hidrossanitário" },
+  { value: "estrutural", label: "Estrutural" },
+  { value: "ar_condicionado", label: "Ar Condicionado" },
+  { value: "incendio", label: "Incêndio" },
+  { value: "interiores", label: "Interiores" },
+  { value: "paisagismo", label: "Paisagismo" },
+  { value: "outros", label: "Outros" },
+];
+
 const paymentMethods = [
   { value: "cash", label: "Dinheiro" },
   { value: "transfer", label: "Transferência" },
@@ -42,11 +54,21 @@ export default function PaymentForm({ payment, onSubmit, onCancel, isLoading }) 
     payment_date: payment?.payment_date || new Date().toISOString().split('T')[0],
     payment_method: payment?.payment_method || "",
     receipt_file_url: payment?.receipt_file_url || "",
-    notes: payment?.notes || ""
+    notes: payment?.notes || "",
+    disciplines: payment?.disciplines || []
   });
 
   const [isPartnerPayment, setIsPartnerPayment] = useState(!!payment?.partner_company_id);
   const [uploadingFile, setUploadingFile] = useState(false);
+
+  const toggleDiscipline = (value) => {
+    setFormData(prev => ({
+      ...prev,
+      disciplines: prev.disciplines.includes(value)
+        ? prev.disciplines.filter(d => d !== value)
+        : [...prev.disciplines, value]
+    }));
+  };
 
   const { data: projects = [] } = useQuery({
     queryKey: ['projects'],
@@ -231,6 +253,46 @@ export default function PaymentForm({ payment, onSubmit, onCancel, isLoading }) 
                 </p>
               </div>
             )}
+          </div>
+        )}
+
+        {formData.type === "technical_registration" && (
+          <div className="space-y-2 p-4 bg-slate-50 rounded-lg">
+            <Label>Disciplinas do registro técnico *</Label>
+            <div className="grid grid-cols-2 gap-2 mt-1">
+              {disciplineOptions.map((d) => (
+                <div key={d.value} className="flex items-center space-x-2">
+                  <Checkbox
+                    id={`disc-${d.value}`}
+                    checked={formData.disciplines.includes(d.value)}
+                    onCheckedChange={() => toggleDiscipline(d.value)}
+                  />
+                  <Label htmlFor={`disc-${d.value}`} className="text-sm font-normal cursor-pointer">
+                    {d.label}
+                  </Label>
+                </div>
+              ))}
+            </div>
+            <div className="space-y-2 mt-3">
+              <Label htmlFor="receipt-tech">Comprovante de pagamento</Label>
+              <div className="flex items-center gap-3">
+                <Input
+                  id="receipt-tech"
+                  type="file"
+                  accept="image/*,.pdf"
+                  onChange={handleFileUpload}
+                  disabled={uploadingFile}
+                  className="flex-1"
+                />
+                {uploadingFile && <Loader2 className="w-4 h-4 animate-spin text-slate-500" />}
+              </div>
+              {formData.receipt_file_url && (
+                <a href={formData.receipt_file_url} target="_blank" rel="noopener noreferrer"
+                  className="text-sm text-blue-600 hover:text-blue-800 flex items-center gap-1">
+                  Ver comprovante anexado
+                </a>
+              )}
+            </div>
           </div>
         )}
 

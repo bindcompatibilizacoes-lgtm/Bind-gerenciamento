@@ -61,6 +61,13 @@
         "null"
       ]
     },
+    "disciplines": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Disciplinas referentes ao registro t\u00e9cnico"
+    },
     "notes": {
       "type": "string"
     }
