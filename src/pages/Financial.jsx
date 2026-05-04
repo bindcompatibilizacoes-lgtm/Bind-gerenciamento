@@ -13,6 +13,7 @@ import PaymentForm from "../components/forms/PaymentForm";
 import MonthlyExpenseForm from "../components/forms/MonthlyExpenseForm";
 import ExpensePaymentForm from "../components/forms/ExpensePaymentForm";
 import OverdueProjects from "../components/financial/OverdueProjects";
+import ProfessionalPaymentsDue from "../components/financial/ProfessionalPaymentsDue";
 
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -400,10 +401,14 @@ export default function FinancialPage() {
 
         {/* Tabs */}
          <Tabs defaultValue="overdue" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-5">
+            <TabsList className="grid w-full grid-cols-6">
               <TabsTrigger value="overdue" className="flex items-center gap-1">
                 <AlertTriangle className="w-3 h-3" />
-                Em Atraso
+                A Receber
+              </TabsTrigger>
+              <TabsTrigger value="professionals-due" className="flex items-center gap-1">
+                <AlertTriangle className="w-3 h-3" />
+                A Pagar
               </TabsTrigger>
               <TabsTrigger value="transactions">Transações</TabsTrigger>
               <TabsTrigger value="expenses">Gastos Mensais</TabsTrigger>
@@ -416,6 +421,15 @@ export default function FinancialPage() {
               projects={projects}
               payments={payments}
               partnerCompanyPayments={partnerCompanyPayments}
+              clients={clients}
+              partnerCompanies={partnerCompanies}
+            />
+          </TabsContent>
+
+          <TabsContent value="professionals-due">
+            <ProfessionalPaymentsDue
+              projects={projects}
+              professionals={professionals}
               clients={clients}
               partnerCompanies={partnerCompanies}
             />
