@@ -43,15 +43,17 @@ export default function TransactionsPanel({
 
   // Unify all transactions: Payment records + PartnerCompanyPayments
   const allTransactions = useMemo(() => {
-    // Exclude ALL received_from_client payments that have a partner_company_id,
-    // since those are already covered by the PartnerCompanyPayment entity.
-    // Also exclude received_from_client payments where the project itself belongs to a partner company.
+    const existingProjectIds = new Set(projects.map(p => p.id));
     const partnerCompanyProjectIds = new Set(
       projects.filter(p => p.partner_company_id).map(p => p.id)
     );
     const fromPayments = payments.filter(p => {
+      // Exclude if linked to a partner_company directly
       if (p.type === "received_from_client" && p.partner_company_id) return false;
+      // Exclude if project belongs to a partner company
       if (p.type === "received_from_client" && partnerCompanyProjectIds.has(p.project_id)) return false;
+      // Exclude received_from_client payments with no valid project (orphaned/deleted project)
+      if (p.type === "received_from_client" && !existingProjectIds.has(p.project_id)) return false;
       return true;
     }).map(p => ({
       id: p.id,
