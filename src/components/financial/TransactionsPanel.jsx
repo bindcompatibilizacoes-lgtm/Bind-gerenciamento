@@ -43,7 +43,9 @@ export default function TransactionsPanel({
 
   // Unify all transactions: Payment records + PartnerCompanyPayments
   const allTransactions = useMemo(() => {
-    const fromPayments = payments.map(p => ({
+    // Exclude received_from_client payments linked to a partner_company,
+    // as those same amounts are already represented in partnerCompanyPayments
+    const fromPayments = payments.filter(p => !(p.type === "received_from_client" && p.partner_company_id)).map(p => ({
       id: p.id,
       date: p.payment_date,
       amount: p.amount || 0,
