@@ -1,0 +1,74 @@
+{
+  "name": "Payment",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "received_from_client",
+        "paid_to_professional",
+        "technical_registration",
+        "tax_payment",
+        "pro_labore",
+        "employee_salary",
+        "accounting",
+        "office_rent",
+        "extra_expenses"
+      ]
+    },
+    "project_id": {
+      "type": "string"
+    },
+    "client_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "professional_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "partner_company_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "amount": {
+      "type": "number"
+    },
+    "payment_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "payment_method": {
+      "type": "string",
+      "enum": [
+        "cash",
+        "transfer",
+        "pix",
+        "check",
+        "card",
+        "boleto"
+      ]
+    },
+    "receipt_file_url": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "type",
+    "project_id",
+    "amount",
+    "payment_date"
+  ]
+}

@@ -12,7 +12,14 @@ import { useQuery } from "@tanstack/react-query";
 
 const paymentTypes = [
   { value: "received_from_client", label: "Recebimento de Cliente" },
-  { value: "paid_to_professional", label: "Pagamento a Profissional" }
+  { value: "paid_to_professional", label: "Pagamento a Profissional" },
+  { value: "technical_registration", label: "Pagamento de Registro Técnico" },
+  { value: "tax_payment", label: "Pagamento de Imposto" },
+  { value: "pro_labore", label: "Pagamento de Pró-labore" },
+  { value: "employee_salary", label: "Pagamento de Funcionário" },
+  { value: "accounting", label: "Pagamento de Contabilidade" },
+  { value: "office_rent", label: "Pagamento de Aluguel de Sala" },
+  { value: "extra_expenses", label: "Pagamento de Gastos Extras" },
 ];
 
 const paymentMethods = [
