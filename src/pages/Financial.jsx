@@ -7,13 +7,14 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Pencil, Trash2, ArrowDownCircle, ArrowUpCircle, DollarSign, ChevronRight, FileText, Download, Calendar, TrendingUp, Wallet, CheckCircle2, AlertTriangle } from "lucide-react";
+import { Plus, Pencil, Trash2, ArrowDownCircle, ArrowUpCircle, Calendar, TrendingUp, Wallet, CheckCircle2, AlertTriangle } from "lucide-react";
 import { createPageUrl } from "@/utils";
 import PaymentForm from "../components/forms/PaymentForm";
 import MonthlyExpenseForm from "../components/forms/MonthlyExpenseForm";
 import ExpensePaymentForm from "../components/forms/ExpensePaymentForm";
 import OverdueProjects from "../components/financial/OverdueProjects";
 import ProfessionalPaymentsDue from "../components/financial/ProfessionalPaymentsDue";
+import TransactionsPanel from "../components/financial/TransactionsPanel";
 
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -494,292 +495,17 @@ export default function FinancialPage() {
           </TabsContent>
 
           <TabsContent value="transactions" className="space-y-6">
-            <div className="flex justify-end">
-              <Button onClick={() => {
-                setEditingPayment(null);
-                setShowPaymentDialog(true);
-              }}>
-                <Plus className="w-4 h-4 mr-2" />
-                Nova transação
-              </Button>
-            </div>
-
-        {/* Projetos e Profissionais lado a lado */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Projetos com Resumo Financeiro */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Projetos</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2 max-h-[400px] overflow-y-auto">
-                {projects.map(project => {
-                   const projectReceivedPayments = payments.filter(p => 
-                     p.project_id === project.id && p.type === "received_from_client" && !p.partner_company_id
-                   );
-                   const projectPaidPayments = payments.filter(p => 
-                     p.project_id === project.id && p.type === "paid_to_professional"
-                   );
-                   let totalReceived = projectReceivedPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
-                   
-                   // Adicionar divisão de pagamentos de empresas parceiras
-                    if (project.partner_company_id) {
-                      const linkedProjects = projects.filter(p => p.partner_company_id === project.partner_company_id);
-                      // Somar pagamentos de PartnerCompanyPayment e Payment direto
-                      const partnerPaymentsTable = partnerCompanyPayments.filter(p => p.partner_company_id === project.partner_company_id);
-                      const partnerPaymentsFromPayment = payments.filter(p => 
-                        p.type === "received_from_client" && 
-                        p.partner_company_id === project.partner_company_id
-                      );
-                      const totalPartnerPaid = 
-                        partnerPaymentsTable.reduce((sum, p) => sum + (p.amount || 0), 0) +
-                        partnerPaymentsFromPayment.reduce((sum, p) => sum + (p.amount || 0), 0);
-
-                      if (linkedProjects.length > 0) {
-                        totalReceived += totalPartnerPaid / linkedProjects.length;
-                      }
-                    }
-                   
-                   const totalPaid = projectPaidPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
-                   const projectValue = project.project_value || 0;
-                   const stillToReceive = projectValue - totalReceived;
-                   const stillToPay = (project.professional_cost || 0) - totalPaid;
-
-                   return (
-                     <div 
-                       key={project.id} 
-                       className="p-3 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors border border-slate-200"
-                     >
-                       <div className="flex justify-between items-start mb-2">
-                         <div className="flex-1">
-                           <p className="font-medium text-slate-900">{project.name}</p>
-                           <p className="text-xs text-slate-500">{getClientName(project.client_id)}</p>
-                         </div>
-                       </div>
-                       <div className="grid grid-cols-2 gap-2 text-xs">
-                         <div className="bg-green-50 p-2 rounded">
-                           <p className="text-slate-600 mb-1">Recebido</p>
-                           <p className="font-semibold text-green-700">{formatCurrency(totalReceived)}</p>
-                           {projectValue > 0 && (
-                             <p className="text-slate-500 text-[11px] mt-1">
-                               Falta: {formatCurrency(stillToReceive)}
-                             </p>
-                           )}
-                         </div>
-                         <div className="bg-red-50 p-2 rounded">
-                           <p className="text-slate-600 mb-1">Pago</p>
-                           <p className="font-semibold text-red-700">{formatCurrency(totalPaid)}</p>
-                           {project.professional_cost > 0 && (
-                             <p className="text-slate-500 text-[11px] mt-1">
-                               Falta: {formatCurrency(stillToPay)}
-                             </p>
-                           )}
-                         </div>
-                       </div>
-                     </div>
-                   );
-                 })}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Profissionais - Quanto foi pago */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Pagamentos a Profissionais</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2 max-h-[400px] overflow-y-auto">
-                {professionalPayments.length === 0 ? (
-                  <p className="text-slate-500 text-sm italic">Nenhum pagamento registrado</p>
-                ) : (
-                  professionalPayments.map(({ professional, total, payments: profPayments }) => (
-                    <div 
-                      key={professional.id} 
-                      className="flex items-center justify-between p-3 bg-red-50 rounded-lg border border-red-200"
-                    >
-                      <div>
-                        <p className="font-medium text-slate-900">{professional.name}</p>
-                        <p className="text-sm text-slate-600">
-                          {profPayments.length} {profPayments.length === 1 ? 'pagamento' : 'pagamentos'}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-red-700">{formatCurrency(total)}</span>
-                        <Button 
-                          variant="outline" 
-                          size="sm"
-                          onClick={() => setSelectedProfessional(professional)}
-                        >
-                          Detalhes
-                        </Button>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Recebimentos e Pagamentos lado a lado */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Recebimentos */}
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="flex items-center gap-2 text-green-700">
-                <ArrowDownCircle className="w-5 h-5" />
-                Recebimentos
-              </CardTitle>
-              <Badge variant="outline" className="text-green-700">
-                {payments.filter(p => p.type === "received_from_client").length} registros
-              </Badge>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2 max-h-[500px] overflow-y-auto">
-                {payments.filter(p => p.type === "received_from_client").length === 0 ? (
-                  <p className="text-slate-500 text-sm italic">Nenhum recebimento registrado</p>
-                ) : (
-                  payments
-                   .filter(p => p.type === "received_from_client")
-                   .map(payment => {
-                     const partnerCompany = getPartnerCompanyName(payment.partner_company_id);
-
-                     return (
-                       <div key={payment.id} className="p-3 bg-green-50 rounded-lg border border-green-200 hover:border-green-300 transition-colors">
-                         <div className="flex justify-between items-start">
-                           <div className="flex-1">
-                             <div className="flex items-center gap-2 mb-1">
-                               {partnerCompany ? (
-                                 <>
-                                   <p className="text-sm font-medium text-purple-700">{partnerCompany}</p>
-                                 </>
-                               ) : (
-                                 <p className="text-sm font-medium">{getProjectName(payment.project_id)}</p>
-                               )}
-                             </div>
-                             {!partnerCompany && payment.client_id && (
-                               <p className="text-xs text-slate-600">
-                                 Cliente: {getClientName(payment.client_id)}
-                               </p>
-                             )}
-                              <p className="text-xs text-slate-600">
-                                {format(new Date(payment.payment_date), "dd/MM/yyyy", { locale: ptBR })} • {paymentMethodLabels[payment.payment_method]}
-                              </p>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <span className="font-semibold text-green-700">
-                                {formatCurrency(payment.amount)}
-                              </span>
-                              <div className="flex gap-1">
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-6 w-6"
-                                  onClick={() => {
-                                    setEditingPayment(payment);
-                                    setShowPaymentDialog(true);
-                                  }}
-                                >
-                                  <Pencil className="w-3 h-3" />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-6 w-6 text-red-600"
-                                  onClick={() => setDeletingPayment(payment)}
-                                >
-                                  <Trash2 className="w-3 h-3" />
-                                </Button>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })
-                )}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Pagamentos */}
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="flex items-center gap-2 text-red-700">
-                <ArrowUpCircle className="w-5 h-5" />
-                Pagamentos a Profissionais
-              </CardTitle>
-              <Badge variant="outline" className="text-red-700">
-                {payments.filter(p => p.type === "paid_to_professional").length} registros
-              </Badge>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2 max-h-[500px] overflow-y-auto">
-                {payments.filter(p => p.type === "paid_to_professional").length === 0 ? (
-                  <p className="text-slate-500 text-sm italic">Nenhum pagamento registrado</p>
-                ) : (
-                  payments
-                    .filter(p => p.type === "paid_to_professional")
-                    .map(payment => (
-                      <div key={payment.id} className="p-3 bg-red-50 rounded-lg border border-red-200 hover:border-red-300 transition-colors">
-                        <div className="flex justify-between items-start">
-                          <div className="flex-1">
-                            <p className="text-sm font-medium">{getProjectName(payment.project_id)}</p>
-                            <p className="text-xs text-slate-600">
-                              Cliente: {getClientName(payment.client_id)}
-                            </p>
-                            <p className="text-xs text-slate-600">
-                              Profissional: {getProfessionalName(payment.professional_id)}
-                            </p>
-                            <p className="text-xs text-slate-600">
-                              {format(new Date(payment.payment_date), "dd/MM/yyyy", { locale: ptBR })} • {paymentMethodLabels[payment.payment_method]}
-                            </p>
-                            {payment.receipt_file_url && (
-                              <a 
-                                href={payment.receipt_file_url} 
-                                target="_blank" 
-                                rel="noopener noreferrer"
-                                className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800 mt-1"
-                              >
-                                <FileText className="w-3 h-3" />
-                                Comprovante
-                              </a>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-semibold text-red-700">
-                              {formatCurrency(payment.amount)}
-                            </span>
-                            <div className="flex gap-1">
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-6 w-6"
-                                onClick={() => {
-                                  setEditingPayment(payment);
-                                  setShowPaymentDialog(true);
-                                }}
-                              >
-                                <Pencil className="w-3 h-3" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-6 w-6 text-red-600"
-                                onClick={() => setDeletingPayment(payment)}
-                              >
-                                <Trash2 className="w-3 h-3" />
-                              </Button>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    ))
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+            <TransactionsPanel
+              payments={payments}
+              partnerCompanyPayments={partnerCompanyPayments}
+              projects={projects}
+              clients={clients}
+              professionals={professionals}
+              partnerCompanies={partnerCompanies}
+              onNewTransaction={() => { setEditingPayment(null); setShowPaymentDialog(true); }}
+              onEditPayment={(p) => { setEditingPayment(p); setShowPaymentDialog(true); }}
+              onDeletePayment={(p) => setDeletingPayment(p)}
+            />
           </TabsContent>
 
           <TabsContent value="expenses" className="space-y-6">
