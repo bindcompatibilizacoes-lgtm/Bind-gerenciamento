@@ -22,19 +22,6 @@ const paymentTypes = [
   { value: "extra_expenses", label: "Pagamento de Gastos Extras" },
 ];
 
-const disciplines = [
-  { value: "architecture", label: "Arquitetura" },
-  { value: "structural", label: "Estrutural" },
-  { value: "electrical", label: "Elétrica" },
-  { value: "plumbing", label: "Hidráulica" },
-  { value: "hvac", label: "HVAC / Climatização" },
-  { value: "fire_prevention", label: "Prevenção de Incêndio" },
-  { value: "accessibility", label: "Acessibilidade" },
-  { value: "interior_design", label: "Design de Interiores" },
-  { value: "landscaping", label: "Paisagismo" },
-  { value: "other", label: "Outro" },
-];
-
 const paymentMethods = [
   { value: "cash", label: "Dinheiro" },
   { value: "transfer", label: "Transferência" },
@@ -55,8 +42,7 @@ export default function PaymentForm({ payment, onSubmit, onCancel, isLoading }) 
     payment_date: payment?.payment_date || new Date().toISOString().split('T')[0],
     payment_method: payment?.payment_method || "",
     receipt_file_url: payment?.receipt_file_url || "",
-    notes: payment?.notes || "",
-    discipline: payment?.discipline || ""
+    notes: payment?.notes || ""
   });
 
   const [isPartnerPayment, setIsPartnerPayment] = useState(!!payment?.partner_company_id);
@@ -245,27 +231,6 @@ export default function PaymentForm({ payment, onSubmit, onCancel, isLoading }) 
                 </p>
               </div>
             )}
-          </div>
-        )}
-
-        {formData.type === "technical_registration" && (
-          <div className="space-y-2">
-            <Label htmlFor="discipline">Disciplina do Registro Técnico</Label>
-            <Select
-              value={formData.discipline}
-              onValueChange={(value) => setFormData({ ...formData, discipline: value })}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Selecione a disciplina (opcional)" />
-              </SelectTrigger>
-              <SelectContent>
-                {disciplines.map((d) => (
-                  <SelectItem key={d.value} value={d.value}>
-                    {d.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
           </div>
         )}
 
