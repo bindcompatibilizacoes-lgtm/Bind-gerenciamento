@@ -1,8 +1,9 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Pencil, Trash2, Calendar, DollarSign, User } from "lucide-react";
+import { Pencil, Trash2, Calendar, DollarSign, User, ArrowRight } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { Link } from "react-router-dom";
 
 const sourceLabels = {
   indicacao: "Indicação",
@@ -24,6 +25,21 @@ const sourceColors = {
 
 export default function LeadKanbanCard({ lead, onEdit, onDelete, onStageChange, stages }) {
   const isOverdue = lead.next_action_date && new Date(lead.next_action_date) < new Date();
+  const isConverted = lead.stage === "convertido";
+
+  if (isConverted) {
+    return (
+      <div className="bg-white rounded-lg border border-slate-200 p-3 shadow-sm hover:shadow-md transition-shadow">
+        <p className="font-medium text-slate-900 text-sm mb-3">{lead.name}</p>
+        <Link to="/Clients">
+          <Button variant="outline" size="sm" className="w-full gap-2">
+            <ArrowRight className="w-3 h-3" />
+            Ir para CRM
+          </Button>
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white rounded-lg border border-slate-200 p-3 shadow-sm hover:shadow-md transition-shadow">
