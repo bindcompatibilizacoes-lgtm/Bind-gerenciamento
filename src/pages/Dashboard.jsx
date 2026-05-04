@@ -16,6 +16,9 @@ import {
 import { createPageUrl } from "@/utils";
 import { Link } from "react-router-dom";
 import StatsCard from "@/components/dashboard/StatsCard";
+import MetricCard from "@/components/dashboard/MetricCard";
+import StatusGrid from "@/components/dashboard/StatusGrid";
+import AlertsSection from "@/components/dashboard/AlertsSection";
 import ProjectForm from "@/components/forms/ProjectForm";
 import ProjectDistributionChart from "@/components/dashboard/ProjectDistributionChart";
 import PartnerPaymentsSummary from "@/components/dashboard/PartnerPaymentsSummary";
@@ -195,115 +198,83 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <div className="bg-[#e6e6e6] mx-auto px-4 py-8 max-w-7xl sm:px-6 lg:px-8">
+      <div className="mx-auto px-4 py-8 max-w-7xl sm:px-6 lg:px-8">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
           <div>
-            <h1 className="text-2xl font-semibold text-slate-900">Início</h1>
-            <p className="text-slate-500 mt-1">Visão geral dos seus projetos</p>
+            <h1 className="text-3xl font-bold text-slate-900">Início</h1>
+            <p className="text-slate-500 mt-1">Visão geral e status dos seus projetos</p>
           </div>
           {isDiretoria && (
-            <Button onClick={() => setShowProjectForm(true)} className="gap-2">
+            <Button onClick={() => setShowProjectForm(true)} className="gap-2 bg-slate-900 hover:bg-slate-800">
               <Plus className="w-4 h-4" />
               Novo projeto
             </Button>
           )}
         </div>
 
+        {/* Alertas */}
+        {isDiretoria && <AlertsSection duePayments={duePayments} />}
 
-
-        {/* Stats */}
+        {/* Métricas principais */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          <StatsCard
-            title="Total de clientes"
+          <MetricCard
+            label="Total de clientes"
             value={clients.length}
             icon={Users}
-            color="blue" />
+          />
 
-          <StatsCard
-            title="Projetos ativos"
+          <MetricCard
+            label="Projetos ativos"
             value={activeProjects}
-            subtitle={`${completedProjects} concluídos`}
+            description={`${completedProjects} concluídos`}
             icon={FolderKanban}
-            color="purple" />
+          />
 
           {showFinancials && (
             <>
-              <StatsCard
-                title="Valor total"
-                value={`R$ ${totalValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`}
+              <MetricCard
+                label="Valor total"
+                value={`R$ ${totalValue.toLocaleString('pt-BR', { minimumFractionDigits: 0 })}`}
                 icon={DollarSign}
-                color="green" />
+              />
 
-              <StatsCard
-                title="Profissionais"
+              <MetricCard
+                label="Profissionais"
                 value={professionals.length}
                 icon={Building2}
-                color="orange" />
+              />
             </>
           )}
         </div>
 
         {/* Summary para Empresa Parceira */}
         {isPartnerCompany && partnerCompanyId && (
-          <PartnerPaymentsSummary projects={userProjects} partnerCompanyId={partnerCompanyId} />
+          <div className="mb-8">
+            <PartnerPaymentsSummary projects={userProjects} partnerCompanyId={partnerCompanyId} />
+          </div>
         )}
 
         {/* Summary para Profissional Parceiro */}
         {isProfessional && professionalId && (
-          <>
+          <div className="mb-8 space-y-6">
             <ProfessionalPaymentsSummary projects={userProjects} professionalId={professionalId} />
             <ProfessionalProjectsList projects={userProjects} professionalId={professionalId} clients={clients} />
-          </>
+          </div>
         )}
 
         {/* Distribuição por Fase */}
-        {isDiretoria && <ProjectDistributionChart projects={projects} clients={clients} />}
+        {isDiretoria && (
+          <div className="mb-8">
+            <h2 className="text-lg font-semibold text-slate-900 mb-4">Distribuição de Projetos</h2>
+            <ProjectDistributionChart projects={projects} clients={clients} />
+          </div>
+        )}
         
-        {/* Projetos e Disciplinas por Status */}
-        <div className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {Object.entries(projectsByStatus).map(([status, statusProjects]) => {
-            const totalDisciplines = statusProjects.reduce((sum, p) => sum + p.disciplines.length, 0);
-            
-            return (
-              <Card key={status} className="p-4">
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="font-semibold text-slate-900">{statusLabels[status]}</h3>
-                  <Badge className={statusColors[status]}>
-                    {totalDisciplines}
-                  </Badge>
-                </div>
-                {statusProjects.length > 0 ? (
-                  <div className="space-y-3 max-h-64 overflow-y-auto">
-                    {statusProjects.map(project => {
-                      const clientCode = getClientCode(project.clientId);
-                      return (
-                        <div key={project.id} className="bg-slate-50 rounded p-2">
-                          <p className="font-medium text-slate-900 text-sm mb-1">
-                            {clientCode && <span className="text-slate-600 mr-2">#{clientCode}</span>}
-                            {project.name}
-                          </p>
-                          <div className="space-y-1 ml-2">
-                            {project.disciplines.map((dp, idx) => (
-                              <Link 
-                                key={idx}
-                                to={`${createPageUrl('ProjectWorkflow')}?project=${project.id}&discipline=${dp.discipline}`}
-                                className="block text-xs text-slate-600 hover:text-slate-900 hover:underline"
-                              >
-                                - {disciplineLabels[dp.discipline] || dp.discipline}
-                              </Link>
-                            ))}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <p className="text-sm text-slate-500">Nenhum projeto</p>
-                )}
-              </Card>
-            );
-          })}
+        {/* Status dos Projetos */}
+        <div>
+          <h2 className="text-lg font-semibold text-slate-900 mb-4">Status de Disciplinas</h2>
+          <StatusGrid projectsByStatus={projectsByStatus} getClientCode={getClientCode} />
         </div>
       </div>
 
