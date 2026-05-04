@@ -83,13 +83,7 @@ export default function Leads() {
     l.company?.toLowerCase().includes(search.toLowerCase())
   );
 
-  const getByStage = (stage) => {
-    // Exclude converted leads from kanban pipeline stages
-    if (stage === "convertido") {
-      return filtered.filter(l => l.stage === stage);
-    }
-    return filtered.filter(l => l.stage === stage && l.stage !== "convertido");
-  };
+  const getByStage = (stage) => filtered.filter(l => l.stage === stage);
 
   const totalEstimated = leads
     .filter(l => l.stage !== "perdido" && l.stage !== "convertido")
@@ -179,7 +173,7 @@ export default function Leads() {
 
           {/* Kanban */}
           <div className="flex gap-4 overflow-x-auto pb-4">
-            {STAGES.filter(s => s.key !== "convertido").map(stage => {
+            {STAGES.map(stage => {
               const stageLeads = getByStage(stage.key);
               const stageValue = stageLeads.reduce((s, l) => s + (l.estimated_value || 0), 0);
               return (
