@@ -41,6 +41,7 @@ export default function ReceiptSearch() {
   const [searchTerm, setSearchTerm] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
   const [methodFilter, setMethodFilter] = useState("all");
+  const [professionalFilter, setProfessionalFilter] = useState("all");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
 
@@ -85,6 +86,9 @@ export default function ReceiptSearch() {
       // Method filter
       if (methodFilter !== "all" && payment.payment_method !== methodFilter) return false;
 
+      // Professional filter (only for professional payments)
+      if (typeFilter === "paid_to_professional" && professionalFilter !== "all" && payment.professional_id !== professionalFilter) return false;
+
       // Date range filter
       if (dateFrom && payment.payment_date < dateFrom) return false;
       if (dateTo && payment.payment_date > dateTo) return false;
@@ -107,7 +111,7 @@ export default function ReceiptSearch() {
 
       return true;
     }).sort((a, b) => new Date(b.payment_date) - new Date(a.payment_date));
-  }, [payments, typeFilter, methodFilter, dateFrom, dateTo, searchTerm, projects, clients, professionals, partnerCompanies]);
+  }, [payments, typeFilter, methodFilter, professionalFilter, dateFrom, dateTo, searchTerm, projects, clients, professionals, partnerCompanies]);
 
   const handleDownload = (url) => {
     window.open(url, '_blank');
@@ -189,6 +193,23 @@ export default function ReceiptSearch() {
                 </Select>
               </div>
 
+              {typeFilter === "paid_to_professional" && (
+                <div className="space-y-2">
+                  <Label htmlFor="professional-filter">Profissional</Label>
+                  <Select value={professionalFilter} onValueChange={setProfessionalFilter}>
+                    <SelectTrigger id="professional-filter">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Todos</SelectItem>
+                      {professionals.map((prof) => (
+                        <SelectItem key={prof.id} value={prof.id}>{prof.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
               <div className="space-y-2">
                 <Label htmlFor="date-from">Data de</Label>
                 <Input
@@ -210,7 +231,7 @@ export default function ReceiptSearch() {
               </div>
             </div>
 
-            {(searchTerm || typeFilter !== "all" || methodFilter !== "all" || dateFrom || dateTo) && (
+            {(searchTerm || typeFilter !== "all" || methodFilter !== "all" || professionalFilter !== "all" || dateFrom || dateTo) && (
               <Button
                 variant="outline"
                 size="sm"
@@ -218,6 +239,7 @@ export default function ReceiptSearch() {
                   setSearchTerm("");
                   setTypeFilter("all");
                   setMethodFilter("all");
+                  setProfessionalFilter("all");
                   setDateFrom("");
                   setDateTo("");
                 }}
