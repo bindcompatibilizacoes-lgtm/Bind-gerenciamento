@@ -358,104 +358,30 @@ export default function FinancialPage() {
          </div>
 
         {/* Summary Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-7 gap-4">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-slate-600">
-                Recebido
-              </CardTitle>
-              <ArrowDownCircle className="w-5 h-5 text-green-600" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-green-600">
-                {formatCurrency(totalReceived)}
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-slate-600">
-                Pago
-              </CardTitle>
-              <ArrowUpCircle className="w-5 h-5 text-red-600" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-red-600">
-                {formatCurrency(totalPaid)}
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-slate-600">
-                Gastos Mensais
-              </CardTitle>
-              <Calendar className="w-5 h-5 text-orange-600" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-orange-600">
-                {formatCurrency(totalMonthlyExpenses)}
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-slate-600">
-                Distribuído
-              </CardTitle>
-              <TrendingUp className="w-5 h-5 text-purple-600" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-purple-600">
-                {formatCurrency(totalDistributed)}
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-slate-600">
-                Saldo Disponível
-              </CardTitle>
-              <Wallet className={`w-5 h-5 ${balance >= 0 ? 'text-blue-600' : 'text-orange-600'}`} />
-            </CardHeader>
-            <CardContent>
-              <div className={`text-2xl font-bold ${balance >= 0 ? 'text-blue-600' : 'text-orange-600'}`}>
-                {formatCurrency(balance)}
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border-amber-200">
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-amber-700">
-                A Receber
-              </CardTitle>
-              <AlertTriangle className="w-5 h-5 text-amber-600" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-amber-600">
-                {formatCurrency(totalToReceive)}
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border-orange-200">
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-orange-700">
-                A Pagar Prof.
-              </CardTitle>
-              <AlertTriangle className="w-5 h-5 text-orange-600" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-orange-600">
-                {formatCurrency(totalToPay)}
-              </div>
-            </CardContent>
-          </Card>
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+          {[
+            { label: "Recebido", value: totalReceived, color: "text-green-600", icon: <ArrowDownCircle className="w-4 h-4 text-green-600" /> },
+            { label: "Pago", value: totalPaid, color: "text-red-600", icon: <ArrowUpCircle className="w-4 h-4 text-red-600" /> },
+            { label: "Gastos Mensais", value: totalMonthlyExpenses, color: "text-orange-600", icon: <Calendar className="w-4 h-4 text-orange-600" /> },
+            { label: "Distribuído", value: totalDistributed, color: "text-purple-600", icon: <TrendingUp className="w-4 h-4 text-purple-600" /> },
+            { label: "Saldo Disponível", value: balance, color: balance >= 0 ? "text-blue-600" : "text-orange-600", icon: <Wallet className={`w-4 h-4 ${balance >= 0 ? "text-blue-600" : "text-orange-600"}`} /> },
+            { label: "A Receber", value: totalToReceive, color: "text-amber-600", icon: <AlertTriangle className="w-4 h-4 text-amber-600" />, border: "border-amber-200", labelColor: "text-amber-700" },
+            { label: "A Pagar Prof.", value: totalToPay, color: "text-orange-600", icon: <AlertTriangle className="w-4 h-4 text-orange-600" />, border: "border-orange-200", labelColor: "text-orange-700" },
+          ].map(({ label, value, color, icon, border, labelColor }) => (
+            <Card key={label} className={border || ""}>
+              <CardHeader className="flex flex-row items-center justify-between pb-1 px-3 pt-3">
+                <CardTitle className={`text-xs font-medium leading-tight ${labelColor || "text-slate-600"}`}>
+                  {label}
+                </CardTitle>
+                {icon}
+              </CardHeader>
+              <CardContent className="px-3 pb-3">
+                <div className={`text-sm font-bold leading-tight ${color}`}>
+                  {formatCurrency(value)}
+                </div>
+              </CardContent>
+            </Card>
+          ))}
         </div>
 
         {/* Tabs */}
