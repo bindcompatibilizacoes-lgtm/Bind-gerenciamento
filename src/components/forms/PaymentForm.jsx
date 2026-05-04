@@ -367,6 +367,75 @@ export default function PaymentForm({ payment, onSubmit, onCancel, isLoading }) 
           </div>
         )}
 
+        {formData.type === "accounting" && (
+          <div className="space-y-2 p-4 bg-slate-50 rounded-lg">
+            <Label htmlFor="receipt-accounting">Comprovante de pagamento</Label>
+            <div className="flex items-center gap-3">
+              <Input
+                id="receipt-accounting"
+                type="file"
+                accept="image/*,.pdf"
+                onChange={handleFileUpload}
+                disabled={uploadingFile}
+                className="flex-1"
+              />
+              {uploadingFile && <Loader2 className="w-4 h-4 animate-spin text-slate-500" />}
+            </div>
+            {formData.receipt_file_url && (
+              <a href={formData.receipt_file_url} target="_blank" rel="noopener noreferrer"
+                className="text-sm text-blue-600 hover:text-blue-800 flex items-center gap-1">
+                Ver comprovante anexado
+              </a>
+            )}
+          </div>
+        )}
+
+        {formData.type === "office_rent" && (
+          <div className="space-y-2 p-4 bg-slate-50 rounded-lg">
+            <Label htmlFor="receipt-rent">Comprovante de pagamento</Label>
+            <div className="flex items-center gap-3">
+              <Input
+                id="receipt-rent"
+                type="file"
+                accept="image/*,.pdf"
+                onChange={handleFileUpload}
+                disabled={uploadingFile}
+                className="flex-1"
+              />
+              {uploadingFile && <Loader2 className="w-4 h-4 animate-spin text-slate-500" />}
+            </div>
+            {formData.receipt_file_url && (
+              <a href={formData.receipt_file_url} target="_blank" rel="noopener noreferrer"
+                className="text-sm text-blue-600 hover:text-blue-800 flex items-center gap-1">
+                Ver comprovante anexado
+              </a>
+            )}
+          </div>
+        )}
+
+        {formData.type === "extra_expenses" && (
+          <div className="space-y-2 p-4 bg-slate-50 rounded-lg">
+            <Label htmlFor="receipt-extra">Comprovante de pagamento</Label>
+            <div className="flex items-center gap-3">
+              <Input
+                id="receipt-extra"
+                type="file"
+                accept="image/*,.pdf"
+                onChange={handleFileUpload}
+                disabled={uploadingFile}
+                className="flex-1"
+              />
+              {uploadingFile && <Loader2 className="w-4 h-4 animate-spin text-slate-500" />}
+            </div>
+            {formData.receipt_file_url && (
+              <a href={formData.receipt_file_url} target="_blank" rel="noopener noreferrer"
+                className="text-sm text-blue-600 hover:text-blue-800 flex items-center gap-1">
+                Ver comprovante anexado
+              </a>
+            )}
+          </div>
+        )}
+
         {formData.type === "paid_to_professional" && (
           <>
             <div className="space-y-2">
