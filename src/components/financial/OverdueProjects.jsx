@@ -8,6 +8,7 @@ const formatCurrency = (value) =>
 export default function OverdueProjects({ projects, payments, partnerCompanyPayments, clients, partnerCompanies }) {
   // Calcular projetos com valores pendentes
   const overdueProjects = projects
+    .filter((project) => project.status !== "cancelled")
     .map((project) => {
       const projectValue = project.project_value || 0;
 

@@ -76,7 +76,8 @@
         "completed",
         "review",
         "awaiting_interiors",
-        "compatibility"
+        "compatibility",
+        "cancelled"
       ],
       "default": "in_progress"
     },

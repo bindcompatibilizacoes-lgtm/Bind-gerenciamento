@@ -9,7 +9,7 @@ export default function ProfessionalPaymentsDue({ projects, professionals, clien
   // Montar lista de pendências por disciplina/profissional
   const pendingItems = [];
 
-  projects.forEach((project) => {
+  projects.filter((p) => p.status !== "cancelled").forEach((project) => {
     const client = clients.find((c) => c.id === project.client_id);
     const partnerCompany = project.partner_company_id
       ? partnerCompanies.find((c) => c.id === project.partner_company_id)
