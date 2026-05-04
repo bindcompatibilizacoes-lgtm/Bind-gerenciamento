@@ -12,24 +12,9 @@ export default function OverdueProjects({ projects, payments, partnerCompanyPaym
       const projectValue = project.project_value || 0;
       const professionalCost = project.professional_cost || 0;
 
-      // Calcular recebido
-      let totalReceived = payments
-        .filter((p) => p.project_id === project.id && p.type === "received_from_client" && !p.partner_company_id)
-        .reduce((sum, p) => sum + (p.amount || 0), 0);
-
-      if (project.partner_company_id) {
-        const linkedProjects = projects.filter((p) => p.partner_company_id === project.partner_company_id);
-        const totalPartnerPaid =
-          partnerCompanyPayments
-            .filter((p) => p.partner_company_id === project.partner_company_id)
-            .reduce((sum, p) => sum + (p.amount || 0), 0) +
-          payments
-            .filter((p) => p.type === "received_from_client" && p.partner_company_id === project.partner_company_id)
-            .reduce((sum, p) => sum + (p.amount || 0), 0);
-        if (linkedProjects.length > 0) {
-          totalReceived += totalPartnerPaid / linkedProjects.length;
-        }
-      }
+      // Calcular recebido — usa o campo salvo no projeto (received_from_client)
+      // que já consolida pagamentos diretos e distribuição de empresa parceira
+      let totalReceived = project.received_from_client || 0;
 
       // Calcular pago a profissionais
       const totalPaid = payments
