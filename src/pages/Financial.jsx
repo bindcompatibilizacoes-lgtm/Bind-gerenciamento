@@ -250,6 +250,36 @@ export default function FinancialPage() {
   
   const balance = totalReceived - totalPaid - totalMonthlyExpenses - totalDistributed;
 
+  // Total a receber (projetos não cancelados com saldo pendente)
+  const totalToReceive = projects
+    .filter(p => p.status !== "cancelled")
+    .reduce((sum, project) => {
+      const projectValue = project.project_value || 0;
+      let received;
+      if (project.partner_company_id) {
+        const linked = projects.filter(p => p.partner_company_id === project.partner_company_id);
+        const partnerPaid = partnerCompanyPayments
+          .filter(p => p.partner_company_id === project.partner_company_id)
+          .reduce((s, p) => s + (p.amount || 0), 0);
+        received = linked.length > 0 ? partnerPaid / linked.length : 0;
+      } else {
+        received = project.received_from_client || 0;
+      }
+      const pending = projectValue > 0 ? projectValue - received : 0;
+      return sum + (pending > 0.01 ? pending : 0);
+    }, 0);
+
+  // Total a pagar a profissionais (projetos não cancelados)
+  const totalToPay = projects
+    .filter(p => p.status !== "cancelled")
+    .reduce((sum, project) => {
+      const projectPending = (project.discipline_professionals || []).reduce((s, dp) => {
+        const pending = (Number(dp.professional_cost) || 0) - (Number(dp.paid_amount) || 0);
+        return s + (pending > 0.01 ? pending : 0);
+      }, 0);
+      return sum + projectPending;
+    }, 0);
+
   const formatCurrency = (value) => {
     return `R$ ${value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
   };
@@ -327,7 +357,7 @@ export default function FinancialPage() {
          </div>
 
         {/* Summary Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-7 gap-4">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-sm font-medium text-slate-600">
@@ -394,6 +424,34 @@ export default function FinancialPage() {
             <CardContent>
               <div className={`text-2xl font-bold ${balance >= 0 ? 'text-blue-600' : 'text-orange-600'}`}>
                 {formatCurrency(balance)}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="border-amber-200">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-sm font-medium text-amber-700">
+                A Receber
+              </CardTitle>
+              <AlertTriangle className="w-5 h-5 text-amber-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-amber-600">
+                {formatCurrency(totalToReceive)}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="border-orange-200">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-sm font-medium text-orange-700">
+                A Pagar Prof.
+              </CardTitle>
+              <AlertTriangle className="w-5 h-5 text-orange-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-orange-600">
+                {formatCurrency(totalToPay)}
               </div>
             </CardContent>
           </Card>
