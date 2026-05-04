@@ -51,8 +51,12 @@
       "items": {
         "type": "object",
         "properties": {
-          "discipline": {
-            "type": "string"
+          "disciplines": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Disciplinas cobertas por este registro"
           },
           "value": {
             "type": "number"

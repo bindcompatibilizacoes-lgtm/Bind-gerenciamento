@@ -426,7 +426,7 @@ export default function ProjectForm({ project, clients, professionals, partnerCo
                 if (!checked) {
                   setFormData(prev => ({ ...prev, technical_registrations: [] }));
                 } else if (formData.technical_registrations.length === 0) {
-                  setFormData(prev => ({ ...prev, technical_registrations: [{ discipline: "", value: "" }] }));
+                  setFormData(prev => ({ ...prev, technical_registrations: [{ disciplines: [], value: "" }] }));
                 }
               }}
             />
@@ -437,57 +437,67 @@ export default function ProjectForm({ project, clients, professionals, partnerCo
 
           {hasTechnicalRegistration && (
             <div className="space-y-3 ml-6">
-              <p className="text-xs text-amber-700">Informe a disciplina e o valor de cada registro técnico.</p>
-              {formData.technical_registrations.map((reg, idx) => (
-                <div key={idx} className="flex gap-2 items-end">
-                  <div className="flex-1 space-y-1">
-                    <Label className="text-xs">Disciplina</Label>
-                    <Select
-                      value={reg.discipline}
-                      onValueChange={(val) => {
-                        const updated = [...formData.technical_registrations];
-                        updated[idx] = { ...updated[idx], discipline: val };
-                        setFormData(prev => ({ ...prev, technical_registrations: updated }));
-                      }}
-                    >
-                      <SelectTrigger className="bg-white h-9 text-sm">
-                        <SelectValue placeholder="Selecionar disciplina" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {availableDisciplines.map(d => (
-                          <SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+              <p className="text-xs text-amber-700">Informe as disciplinas cobertas e o valor de cada registro técnico (ART/RRT).</p>
+              {formData.technical_registrations.map((reg, idx) => {
+                const regDisciplines = Array.isArray(reg.disciplines) ? reg.disciplines : (reg.discipline ? [reg.discipline] : []);
+                return (
+                  <div key={idx} className="p-3 bg-white rounded-lg border border-amber-200 space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex-1 space-y-2">
+                        <Label className="text-xs font-medium">Disciplinas cobertas por este registro</Label>
+                        <div className="flex flex-wrap gap-x-4 gap-y-2">
+                          {availableDisciplines.map(d => (
+                            <div key={d.value} className="flex items-center space-x-1.5">
+                              <Checkbox
+                                id={`reg-${idx}-${d.value}`}
+                                checked={regDisciplines.includes(d.value)}
+                                onCheckedChange={(checked) => {
+                                  const updated = [...formData.technical_registrations];
+                                  const current = Array.isArray(updated[idx].disciplines) ? updated[idx].disciplines : [];
+                                  updated[idx] = {
+                                    ...updated[idx],
+                                    disciplines: checked
+                                      ? [...current, d.value]
+                                      : current.filter(v => v !== d.value)
+                                  };
+                                  setFormData(prev => ({ ...prev, technical_registrations: updated }));
+                                }}
+                              />
+                              <Label htmlFor={`reg-${idx}-${d.value}`} className="text-xs cursor-pointer">{d.label}</Label>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-red-400 hover:text-red-600 hover:bg-red-50 flex-shrink-0 mt-4"
+                        onClick={() => {
+                          const updated = formData.technical_registrations.filter((_, i) => i !== idx);
+                          setFormData(prev => ({ ...prev, technical_registrations: updated }));
+                          if (updated.length === 0) setHasTechnicalRegistration(false);
+                        }}
+                      >
+                        <X className="w-4 h-4" />
+                      </Button>
+                    </div>
+                    <div className="w-40 space-y-1">
+                      <Label className="text-xs font-medium">Valor (R$)</Label>
+                      <CurrencyInput
+                        value={reg.value}
+                        onChange={(val) => {
+                          const updated = [...formData.technical_registrations];
+                          updated[idx] = { ...updated[idx], value: val };
+                          setFormData(prev => ({ ...prev, technical_registrations: updated }));
+                        }}
+                        placeholder="0,00"
+                        className="bg-white h-9 text-sm"
+                      />
+                    </div>
                   </div>
-                  <div className="w-36 space-y-1">
-                    <Label className="text-xs">Valor (R$)</Label>
-                    <CurrencyInput
-                      value={reg.value}
-                      onChange={(val) => {
-                        const updated = [...formData.technical_registrations];
-                        updated[idx] = { ...updated[idx], value: val };
-                        setFormData(prev => ({ ...prev, technical_registrations: updated }));
-                      }}
-                      placeholder="0,00"
-                      className="bg-white h-9 text-sm"
-                    />
-                  </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="h-9 w-9 text-red-500 hover:text-red-700 hover:bg-red-50 flex-shrink-0"
-                    onClick={() => {
-                      const updated = formData.technical_registrations.filter((_, i) => i !== idx);
-                      setFormData(prev => ({ ...prev, technical_registrations: updated }));
-                      if (updated.length === 0) setHasTechnicalRegistration(false);
-                    }}
-                  >
-                    <X className="w-4 h-4" />
-                  </Button>
-                </div>
-              ))}
+                );
+              })}
               <Button
                 type="button"
                 variant="outline"
@@ -495,7 +505,7 @@ export default function ProjectForm({ project, clients, professionals, partnerCo
                 className="gap-1 text-amber-800 border-amber-300 hover:bg-amber-100"
                 onClick={() => setFormData(prev => ({
                   ...prev,
-                  technical_registrations: [...prev.technical_registrations, { discipline: "", value: "" }]
+                  technical_registrations: [...prev.technical_registrations, { disciplines: [], value: "" }]
                 }))}
               >
                 <Plus className="w-3 h-3" /> Adicionar outro registro técnico
