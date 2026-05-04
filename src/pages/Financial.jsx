@@ -386,7 +386,7 @@ export default function FinancialPage() {
 
         {/* Tabs */}
          <Tabs defaultValue="overdue" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-6">
+            <TabsList className="grid w-full grid-cols-5">
               <TabsTrigger value="overdue" className="flex items-center gap-1">
                 <AlertTriangle className="w-3 h-3" />
                 A Receber
@@ -397,7 +397,6 @@ export default function FinancialPage() {
               </TabsTrigger>
               <TabsTrigger value="transactions">Transações</TabsTrigger>
               <TabsTrigger value="expenses">Gastos Mensais</TabsTrigger>
-              <TabsTrigger value="expense-payments">Pagamentos de Gastos</TabsTrigger>
               <TabsTrigger value="distribution">Distribuição</TabsTrigger>
             </TabsList>
 
@@ -505,74 +504,6 @@ export default function FinancialPage() {
             </div>
           </TabsContent>
 
-          <TabsContent value="expense-payments" className="space-y-6">
-            <div className="flex justify-between items-center">
-              <div>
-                <h2 className="text-xl font-semibold text-slate-900">Histórico de Pagamentos de Gastos</h2>
-                <p className="text-sm text-slate-500 mt-1">Registre quando os gastos mensais foram pagos</p>
-              </div>
-              <Button onClick={() => {
-                setShowExpensePaymentDialog(true);
-              }}>
-                <Plus className="w-4 h-4 mr-2" />
-                Registrar Pagamentos
-              </Button>
-            </div>
-
-            <div className="space-y-3">
-              {expensePayments.length === 0 ? (
-                <Card className="p-6">
-                  <p className="text-slate-500 text-center italic">Nenhum pagamento de gastos registrado</p>
-                </Card>
-              ) : (
-                expensePayments.map((payment) => {
-                  const expense = monthlyExpenses.find(e => e.id === payment.monthly_expense_id);
-                  return (
-                    <Card key={payment.id} className="p-4">
-                      <div className="flex justify-between items-start gap-4">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-3 mb-2">
-                            <CheckCircle2 className="w-5 h-5 text-green-600" />
-                            <div>
-                              <p className="font-semibold text-slate-900">
-                                {expense?.name || "Gasto"}
-                              </p>
-                              <p className="text-sm text-slate-600">
-                                {format(new Date(payment.month + '-01'), 'MMMM/yyyy', { locale: ptBR })} • Pago em {format(new Date(payment.payment_date), 'dd/MM/yyyy', { locale: ptBR })}
-                              </p>
-                            </div>
-                          </div>
-                          {payment.notes && (
-                            <p className="text-sm text-slate-500 mt-2">{payment.notes}</p>
-                          )}
-                        </div>
-                        <div className="flex items-end gap-3">
-                          <div className="text-right">
-                            <p className="text-2xl font-bold text-orange-600">
-                              {formatCurrency(payment.amount)}
-                            </p>
-                            <p className="text-xs text-slate-600 mt-1">
-                              {payment.payment_method ? 
-                                paymentMethodLabels[payment.payment_method] : '-'
-                              }
-                            </p>
-                          </div>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-red-600"
-                            onClick={() => setDeletingExpensePayment(payment)}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </div>
-                    </Card>
-                  );
-                })
-              )}
-            </div>
-          </TabsContent>
 
           <TabsContent value="distribution" className="space-y-6">
             <div>
