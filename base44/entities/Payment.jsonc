@@ -37,6 +37,13 @@
         "null"
       ]
     },
+    "discipline": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Disciplina referente ao registro t\u00e9cnico"
+    },
     "amount": {
       "type": "number"
     },
