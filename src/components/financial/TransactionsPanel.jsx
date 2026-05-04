@@ -69,6 +69,31 @@ export default function TransactionsPanel({
       raw: p,
     }));
 
+    // Generate paid transactions from project discipline_professionals paid_amount
+    const fromProjectProfPayments = [];
+    projects.forEach(project => {
+      (project.discipline_professionals || []).forEach((dp, idx) => {
+        if (!dp.paid_amount || dp.paid_amount <= 0) return;
+        const profName = dp.professional_id ? getProfName(dp.professional_id) : "—";
+        const date = dp.completion_date || dp.start_date || project.completion_date || project.start_date || null;
+        fromProjectProfPayments.push({
+          id: `proj_prof_${project.id}_${idx}`,
+          date,
+          amount: dp.paid_amount,
+          type: "paid",
+          source: "project_professional",
+          projectName: project.name,
+          clientName: null,
+          professionalName: profName,
+          partnerCompanyName: null,
+          method: null,
+          receipt: null,
+          notes: dp.discipline || null,
+          raw: null,
+        });
+      });
+    });
+
     const fromPartnerPayments = partnerCompanyPayments.map(p => ({
       id: "pcp_" + p.id,
       date: p.payment_date,
@@ -85,7 +110,20 @@ export default function TransactionsPanel({
       raw: p,
     }));
 
-    return [...fromPayments, ...fromPartnerPayments].sort(
+    // Determine which projects already have explicit paid_to_professional Payment records
+    // to avoid double-counting
+    const projectsWithExplicitProfPayments = new Set(
+      payments.filter(p => p.type === "paid_to_professional").map(p => p.project_id)
+    );
+
+    const filteredProjProfPayments = fromProjectProfPayments.filter(t => {
+      // Extract project id from synthetic id: "proj_prof_{projectId}_{idx}"
+      const parts = t.id.split("_");
+      const projectId = parts.slice(2, parts.length - 1).join("_");
+      return !projectsWithExplicitProfPayments.has(projectId);
+    });
+
+    return [...fromPayments, ...filteredProjProfPayments, ...fromPartnerPayments].sort(
       (a, b) => new Date(b.date) - new Date(a.date)
     );
   }, [payments, partnerCompanyPayments, projects, clients, professionals, partnerCompanies]);
@@ -157,6 +195,9 @@ export default function TransactionsPanel({
           )}
           {t.professionalName && (
             <p className="text-xs text-slate-500">Profissional: {t.professionalName}</p>
+          )}
+          {t.source === "project_professional" && t.notes && (
+            <p className="text-xs text-slate-400 italic">Disciplina: {t.notes}</p>
           )}
           <p className="text-xs text-slate-500">
             {t.date ? format(new Date(t.date), "dd/MM/yyyy", { locale: ptBR }) : "—"}
