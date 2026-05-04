@@ -28,6 +28,7 @@ export default function Leads() {
   const [showForm, setShowForm] = useState(false);
   const [editingLead, setEditingLead] = useState(null);
   const [deletingLead, setDeletingLead] = useState(null);
+  const [activeTab, setActiveTab] = useState("kanban");
 
   const { data: leads = [] } = useQuery({
     queryKey: ["leads"],
@@ -156,7 +157,7 @@ export default function Leads() {
         </div>
       </div>
 
-      <Tabs defaultValue="kanban">
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="mb-4">
           <TabsTrigger value="kanban" className="gap-2">
             <TrendingUp className="w-4 h-4" /> Pipeline
@@ -234,7 +235,11 @@ export default function Leads() {
                 </div>
                 <div className="p-2 space-y-2 min-h-[120px] max-h-[calc(100vh-380px)] overflow-y-auto">
                   {filtered.filter(l => l.stage === "convertido").map(lead => (
-                    <ConvertedLeadCard key={lead.id} lead={lead} />
+                    <ConvertedLeadCard 
+                      key={lead.id} 
+                      lead={lead}
+                      onNavigateToConverted={() => setActiveTab("convertidos")}
+                    />
                   ))}
                 </div>
               </div>
