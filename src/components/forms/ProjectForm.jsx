@@ -12,11 +12,13 @@ import { useQuery } from "@tanstack/react-query";
 
 const disciplineLabels = {
   architectural: "Arquitetura",
+  architecture: "Arquitetura",
   architectural_survey: "Levantamento arquitetônico",
   structural: "Estrutural",
   electrical: "Elétrico",
   hydrosanitary: "Hidrossanitário",
   fireprotection: "Prevenção de incêndio",
+  fire_protection: "Prevenção de incêndio",
   lighting: "Luminotécnico",
   hvac: "HVAC",
   landscaping: "Paisagismo",
@@ -24,7 +26,12 @@ const disciplineLabels = {
   topography: "Topografia",
   foundation: "Fundação",
   interiors: "Interiores",
-  compatibility: "Compatibilização"
+  interior: "Interiores",
+  compatibility: "Compatibilização",
+  structural_engineering: "Estrutural",
+  hydraulic: "Hidrossanitário",
+  hydraulics: "Hidrossanitário",
+  plumbing: "Hidrossanitário",
 };
 
 const statuses = [
@@ -48,7 +55,6 @@ export default function ProjectForm({ project, clients, professionals, partnerCo
     });
     return Array.from(uniqueDisciplines)
       .map(value => ({ value, label: disciplineLabels[value] || value }))
-      .filter(d => d.label)
       .sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
   }, [professionals]);
   const [formData, setFormData] = useState({
