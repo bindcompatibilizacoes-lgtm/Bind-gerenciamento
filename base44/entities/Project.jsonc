@@ -1,0 +1,120 @@
+{
+  "name": "Project",
+  "type": "object",
+  "properties": {
+    "client_id": {
+      "type": "string"
+    },
+    "partner_company_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "name": {
+      "type": "string"
+    },
+    "discipline_professionals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "discipline": {
+            "type": "string"
+          },
+          "professional_id": {
+            "type": "string"
+          },
+          "professional_cost": {
+            "type": "number"
+          },
+          "paid_amount": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "completion_date": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      }
+    },
+    "technical_registrations": {
+      "type": "array",
+      "description": "Registros t\u00e9cnicos por disciplina",
+      "items": {
+        "type": "object",
+        "properties": {
+          "discipline": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "in_progress",
+        "completed",
+        "review",
+        "awaiting_interiors",
+        "compatibility"
+      ],
+      "default": "in_progress"
+    },
+    "project_value": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "professional_cost": {
+      "type": "number"
+    },
+    "paid_to_professional": {
+      "type": "number"
+    },
+    "received_from_client": {
+      "type": "number",
+      "default": 0
+    },
+    "start_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "deadline": {
+      "type": "string",
+      "format": "date"
+    },
+    "completion_date": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "description": {
+      "type": "string"
+    },
+    "progress": {
+      "type": "number",
+      "default": 0
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "client_id",
+    "name"
+  ]
+}

@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Loader2, X } from "lucide-react";
+import { Loader2, X, Plus } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 
@@ -56,6 +56,7 @@ export default function ProjectForm({ project, clients, professionals, partnerCo
     partner_company_id: project?.partner_company_id || "",
     name: project?.name || "",
     discipline_professionals: project?.discipline_professionals || [],
+    technical_registrations: project?.technical_registrations || [],
     status: project?.status || "pending",
     project_value: project?.project_value || "",
     professional_cost: project?.professional_cost || "",
@@ -80,6 +81,9 @@ export default function ProjectForm({ project, clients, professionals, partnerCo
   }, [formData.client_id, clients, project]);
 
   const [isPartnerProject, setIsPartnerProject] = useState(!!project?.partner_company_id);
+  const [hasTechnicalRegistration, setHasTechnicalRegistration] = useState(
+    !!(project?.technical_registrations?.length)
+  );
 
   // Buscar pagamentos e projetos para calcular valor recebido de empresa parceira
   const { data: payments = [] } = useQuery({
@@ -132,11 +136,16 @@ export default function ProjectForm({ project, clients, professionals, partnerCo
       paid_amount: Number(dp.paid_amount) || 0
     }));
     
+    const technicalRegistrationsCost = formData.technical_registrations.reduce(
+      (sum, r) => sum + (Number(r.value) || 0), 0
+    );
+
     onSubmit({
       ...formData,
       discipline_professionals: processedDisciplineProfessionals,
+      technical_registrations: hasTechnicalRegistration ? formData.technical_registrations : [],
       project_value: formData.project_value ? Number(formData.project_value) : null,
-      professional_cost: totalProfessionalCost,
+      professional_cost: totalProfessionalCost + technicalRegistrationsCost,
       paid_to_professional: totalPaidAmount,
       received_from_client: Number(formData.received_from_client)
     });
@@ -406,6 +415,102 @@ export default function ProjectForm({ project, clients, professionals, partnerCo
           </div>
         </div>
 
+        {/* Registro Técnico */}
+        <div className="space-y-3 p-4 bg-amber-50 rounded-lg border border-amber-200">
+          <div className="flex items-center space-x-2">
+            <Checkbox
+              id="hasTechnicalRegistration"
+              checked={hasTechnicalRegistration}
+              onCheckedChange={(checked) => {
+                setHasTechnicalRegistration(checked);
+                if (!checked) {
+                  setFormData(prev => ({ ...prev, technical_registrations: [] }));
+                } else if (formData.technical_registrations.length === 0) {
+                  setFormData(prev => ({ ...prev, technical_registrations: [{ discipline: "", value: "" }] }));
+                }
+              }}
+            />
+            <Label htmlFor="hasTechnicalRegistration" className="text-sm font-medium cursor-pointer text-amber-900">
+              Possui custo de Registro Técnico (ART/RRT)
+            </Label>
+          </div>
+
+          {hasTechnicalRegistration && (
+            <div className="space-y-3 ml-6">
+              <p className="text-xs text-amber-700">Informe a disciplina e o valor de cada registro técnico.</p>
+              {formData.technical_registrations.map((reg, idx) => (
+                <div key={idx} className="flex gap-2 items-end">
+                  <div className="flex-1 space-y-1">
+                    <Label className="text-xs">Disciplina</Label>
+                    <Select
+                      value={reg.discipline}
+                      onValueChange={(val) => {
+                        const updated = [...formData.technical_registrations];
+                        updated[idx] = { ...updated[idx], discipline: val };
+                        setFormData(prev => ({ ...prev, technical_registrations: updated }));
+                      }}
+                    >
+                      <SelectTrigger className="bg-white h-9 text-sm">
+                        <SelectValue placeholder="Selecionar disciplina" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {availableDisciplines.map(d => (
+                          <SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="w-36 space-y-1">
+                    <Label className="text-xs">Valor (R$)</Label>
+                    <CurrencyInput
+                      value={reg.value}
+                      onChange={(val) => {
+                        const updated = [...formData.technical_registrations];
+                        updated[idx] = { ...updated[idx], value: val };
+                        setFormData(prev => ({ ...prev, technical_registrations: updated }));
+                      }}
+                      placeholder="0,00"
+                      className="bg-white h-9 text-sm"
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-9 w-9 text-red-500 hover:text-red-700 hover:bg-red-50 flex-shrink-0"
+                    onClick={() => {
+                      const updated = formData.technical_registrations.filter((_, i) => i !== idx);
+                      setFormData(prev => ({ ...prev, technical_registrations: updated }));
+                      if (updated.length === 0) setHasTechnicalRegistration(false);
+                    }}
+                  >
+                    <X className="w-4 h-4" />
+                  </Button>
+                </div>
+              ))}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="gap-1 text-amber-800 border-amber-300 hover:bg-amber-100"
+                onClick={() => setFormData(prev => ({
+                  ...prev,
+                  technical_registrations: [...prev.technical_registrations, { discipline: "", value: "" }]
+                }))}
+              >
+                <Plus className="w-3 h-3" /> Adicionar outro registro técnico
+              </Button>
+              {formData.technical_registrations.length > 0 && (
+                <p className="text-xs font-medium text-amber-800">
+                  Total registros técnicos: R$ {formData.technical_registrations
+                    .reduce((sum, r) => sum + (Number(r.value) || 0), 0)
+                    .toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+
         <div className="space-y-2">
           <Label htmlFor="status">Status</Label>
           <div className="flex flex-wrap gap-2">
@@ -452,8 +557,10 @@ export default function ProjectForm({ project, clients, professionals, partnerCo
               value={(() => {
                 const totalCost = formData.discipline_professionals.reduce((sum, dp) => 
                   sum + (Number(dp.professional_cost) || 0), 0);
+                const techCost = formData.technical_registrations.reduce((sum, r) =>
+                  sum + (Number(r.value) || 0), 0);
                 const projectValue = Number(formData.project_value) || 0;
-                const margin = projectValue - totalCost;
+                const margin = projectValue - totalCost - techCost;
                 return margin.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
               })()}
               disabled
