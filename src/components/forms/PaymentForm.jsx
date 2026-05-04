@@ -146,6 +146,7 @@ export default function PaymentForm({ payment, onSubmit, onCancel, isLoading }) 
           </Select>
         </div>
 
+        {!["tax_payment", "pro_labore", "employee_salary", "accounting", "office_rent", "extra_expenses"].includes(formData.type) && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label htmlFor="project_id">Projeto</Label>
@@ -186,6 +187,7 @@ export default function PaymentForm({ payment, onSubmit, onCancel, isLoading }) 
             </Select>
           </div>
         </div>
+        )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
@@ -293,6 +295,29 @@ export default function PaymentForm({ payment, onSubmit, onCancel, isLoading }) 
                 </a>
               )}
             </div>
+          </div>
+        )}
+
+        {formData.type === "tax_payment" && (
+          <div className="space-y-2 p-4 bg-slate-50 rounded-lg">
+            <Label htmlFor="receipt-tax">Comprovante de pagamento</Label>
+            <div className="flex items-center gap-3">
+              <Input
+                id="receipt-tax"
+                type="file"
+                accept="image/*,.pdf"
+                onChange={handleFileUpload}
+                disabled={uploadingFile}
+                className="flex-1"
+              />
+              {uploadingFile && <Loader2 className="w-4 h-4 animate-spin text-slate-500" />}
+            </div>
+            {formData.receipt_file_url && (
+              <a href={formData.receipt_file_url} target="_blank" rel="noopener noreferrer"
+                className="text-sm text-blue-600 hover:text-blue-800 flex items-center gap-1">
+                Ver comprovante anexado
+              </a>
+            )}
           </div>
         )}
 
