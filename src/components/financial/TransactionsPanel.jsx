@@ -3,7 +3,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowDownCircle, ArrowUpCircle, Plus, Pencil, Trash2, FileText, ChevronDown, ChevronUp } from "lucide-react";
+import { ArrowDownCircle, ArrowUpCircle, Plus, Pencil, Trash2, FileText, ChevronDown, ChevronUp, Search } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
@@ -30,6 +31,7 @@ export default function TransactionsPanel({
   onEditPayment,
   onDeletePayment,
 }) {
+  const navigate = useNavigate();
   const [viewMode, setViewMode] = useState("all"); // all | monthly | annual
   const [selectedYear, setSelectedYear] = useState(String(new Date().getFullYear()));
   const [selectedMonth, setSelectedMonth] = useState(String(new Date().getMonth() + 1).padStart(2, "0"));
@@ -289,10 +291,16 @@ export default function TransactionsPanel({
           </Select>
         </div>
 
-        <Button onClick={onNewTransaction}>
-          <Plus className="w-4 h-4 mr-2" />
-          Nova transação
-        </Button>
+        <div className="flex gap-2">
+          <Button onClick={() => navigate("/ReceiptSearch")} variant="outline">
+            <Search className="w-4 h-4 mr-2" />
+            Buscar comprovantes
+          </Button>
+          <Button onClick={onNewTransaction}>
+            <Plus className="w-4 h-4 mr-2" />
+            Nova transação
+          </Button>
+        </div>
       </div>
 
       {/* Summary row */}
